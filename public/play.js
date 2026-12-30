@@ -1,5 +1,6 @@
 // @ts-check
 import { api, busy, showError } from './api.js'
+import { lang } from './i18n.js'
 import { connect } from './live.js'
 
 const { code } = document.getElementById('play').dataset
@@ -24,7 +25,7 @@ const store = {
 let token = store.get()
 
 const enter = () =>
-  connect(`/ws/play/${code}`, {
+  connect(`/ws/play/${code}?lang=${lang}`, {
     hello: { type: 'hello', token },
     onRejected() {
       store.set(null)

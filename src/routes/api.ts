@@ -5,9 +5,23 @@ import { z } from 'zod'
 import { RateLimiter } from '../auth.js'
 import { resultsCsv } from '../csv.js'
 import { AppError } from '../errors.js'
+import { MAX_FILE_BYTES, XLSX_TYPE, readQuizzes } from '../excel.js'
 import type { Room } from '../rooms.js'
 import * as schemas from '../schemas.js'
-import { LOGIN_COOKIE, bearer, clientIp, joinUrl, origin, readBody, requireUser, type Env, type Services } from './context.js'
+import {
+  LOGIN_COOKIE,
+  apiLang,
+  bearer,
+  clientIp,
+  joinUrl,
+  origin,
+  readBody,
+  requireUser,
+  type Env,
+  type Services,
+} from './context.js'
+
+const IMPORT_PATH = '/api/quizzes/import'
 
 export function apiRoutes({ config, auth, quizzes, rooms, live }: Services) {
   const api = new Hono<Env>()
@@ -15,14 +29,16 @@ export function apiRoutes({ config, auth, quizzes, rooms, live }: Services) {
   const passwordLimit = new RateLimiter(10, 15 * 60_000)
   const registerLimit = new RateLimiter(30, 60 * 60_000)
 
-  api.use(
+  const limitTo = (maxSize: number) =>
     bodyLimit({
-      maxSize: 512 * 1024,
+      maxSize,
       onError: () => {
-        throw new AppError(413, 'Nội dung gửi lên quá lớn.')
+        throw new AppError(413, 'error.too_large')
       },
-    }),
-  )
+    })
+  const jsonLimit = limitTo(512 * 1024)
+  const excelLimit = limitTo(MAX_FILE_BYTES)
+  api.use((c, next) => (c.req.path === IMPORT_PATH ? excelLimit : jsonLimit)(c, next))
   api.use(async (c, next) => {
     await next()
     c.header('Cache-Control', 'no-store')
@@ -43,7 +59,7 @@ export function apiRoutes({ config, auth, quizzes, rooms, live }: Services) {
 
   api.post('/auth/register', async (c) => {
     registerLimit.hit(clientIp(c, config))
-    const user = await auth.register(await readBody(c, schemas.registerSchema))
+    const user = await auth.register(await readBody(c, schemas.registerSchema), apiLang(c))
     await signIn(c, user.id)
     return c.json(user, 201)
   })
@@ -82,7 +98,7 @@ export function apiRoutes({ config, auth, quizzes, rooms, live }: Services) {
     const room = await rooms.byCode(c.req.param('code')!)
     const token = bearer(c)
     const person = token && (await rooms.participantByToken(room.id, token))
-    if (!person) throw new AppError(401, 'Bạn chưa vào phòng này.')
+    if (!person) throw new AppError(401, 'error.not_joined')
     return { room, token, person }
   }
 
@@ -122,6 +138,12 @@ export function apiRoutes({ config, auth, quizzes, rooms, live }: Services) {
     passwordLimit.clear(id)
     return c.body(null, 204)
   })
+  api.get('/account/settings', (c) => c.json(c.var.user.settings))
+  api.put('/account/settings', async (c) => {
+    const settings = await readBody(c, schemas.settingsSchema)
+    await auth.updateSettings(c.var.user.id, settings)
+    return c.json(settings)
+  })
   api.post('/account/api-key', async (c) => {
     await readBody(c, z.object({}))
     return c.json({ apiKey: await auth.rotateApiKey(c.var.user.id) }, 201)
@@ -131,6 +153,14 @@ export function apiRoutes({ config, auth, quizzes, rooms, live }: Services) {
   api.post('/quizzes', async (c) =>
     c.json(await quizzes.create(c.var.user.id, await readBody(c, schemas.quizSchema)), 201),
   )
+  // Gửi thẳng nội dung file. Content-Type này buộc trình duyệt hỏi CORS trước, nên cũng chặn CSRF như JSON.
+  api.post('/quizzes/import', async (c) => {
+    if (c.req.header('content-type') !== XLSX_TYPE) throw new AppError(415, 'error.excel_type')
+    const inputs = readQuizzes(new Uint8Array(await c.req.arrayBuffer()))
+    const ids = await quizzes.createMany(c.var.user.id, inputs)
+    const created = inputs.map((q, i) => ({ id: ids[i], title: q.title, questionCount: q.questions.length }))
+    return c.json({ quizzes: created }, 201)
+  })
   api.get('/quizzes/:id', async (c) => c.json(await quizzes.get(c.var.user.id, c.req.param('id'))))
   api.put('/quizzes/:id', async (c) =>
     c.json(await quizzes.replace(c.var.user.id, c.req.param('id'), await readBody(c, schemas.quizSchema))),
@@ -150,6 +180,7 @@ export function apiRoutes({ config, auth, quizzes, rooms, live }: Services) {
     advance: room.advance,
     seconds: room.seconds,
     showAnswers: !!room.show_answers,
+    maxParticipants: room.max_participants,
     status: room.status,
     currentIndex: room.current_index,
     total: room.questions.length,
@@ -158,7 +189,9 @@ export function apiRoutes({ config, auth, quizzes, rooms, live }: Services) {
 
   api.post('/quizzes/:id/rooms', async (c) => {
     const quiz = await quizzes.get(c.var.user.id, c.req.param('id'))
-    const room = await rooms.create(c.var.user.id, quiz, await readBody(c, schemas.roomSchema))
+    const { language, maxParticipants } = c.var.user.settings
+    const input = await readBody(c, schemas.roomSchema)
+    const room = await rooms.create(c.var.user.id, quiz, { language, ...input, maxParticipants: input.maxParticipants ?? maxParticipants })
     return c.json(roomJson(c, room), 201)
   })
   api.get('/rooms', async (c) => c.json(await rooms.list(c.var.user.id)))
@@ -184,11 +217,11 @@ export function apiRoutes({ config, auth, quizzes, rooms, live }: Services) {
     const room = await rooms.owned(c.var.user.id, c.req.param('id'))
     c.header('Content-Type', 'text/csv; charset=utf-8')
     c.header('Content-Disposition', `attachment; filename="qining-${room.code}.csv"`)
-    return c.body(resultsCsv(room, await rooms.results(room)))
+    return c.body(resultsCsv(room, await rooms.results(room), c.var.user.settings.language))
   })
 
   api.all('*', () => {
-    throw new AppError(404, 'API này không tồn tại.')
+    throw new AppError(404, 'error.api')
   })
   return api
 }

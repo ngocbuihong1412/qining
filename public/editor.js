@@ -2,6 +2,7 @@
 import './admin.js'
 import { api, busy, showError } from './api.js'
 import { confirmDialog } from './confirm.js'
+import { t } from './i18n.js'
 
 const MAX_OPTIONS = 8
 const form = /** @type {HTMLFormElement} */ (document.getElementById('editor'))
@@ -16,12 +17,12 @@ const stamp = (id) => document.getElementById(id).content.firstElementChild.clon
 
 function markDirty() {
   dirty = true
-  saveState.textContent = 'Chưa lưu'
+  saveState.textContent = t('unsaved')
 }
 
 function addOption(question, focus = false) {
   const options = question.querySelector('.options-edit')
-  if (options.children.length >= MAX_OPTIONS) return showError(question, `Mỗi câu tối đa ${MAX_OPTIONS} đáp án.`)
+  if (options.children.length >= MAX_OPTIONS) return showError(question, t('max_options', { max: MAX_OPTIONS }))
   const option = stamp('option-template')
   options.append(option)
   if (focus) option.querySelector('[data-option]').focus()
@@ -72,15 +73,15 @@ form.addEventListener('click', async (e) => {
     const filled = [...question.querySelectorAll('textarea, [data-option]')].some((el) => el.value.trim())
     if (filled) {
       const text = question.querySelector('[data-field=text]').value.trim()
-      const message = `${text ? `“${text}”` : 'Câu này'} cùng các đáp án sẽ bị bỏ khỏi bộ câu hỏi.`
-      if (!(await confirmDialog({ title: 'Xoá câu hỏi?', message, action: 'Xoá' }))) return
+      const message = text ? t('delete_question_text', { text }) : t('delete_question_untitled')
+      if (!(await confirmDialog({ title: t('delete_question'), message, action: t('delete') }))) return
     }
     question.remove()
   } else if (button.matches('[data-add-option]')) addOption(question, true)
   else if (button.matches('[data-remove-option]')) {
     const option = button.closest('li')
     const text = option.querySelector('[data-option]').value.trim()
-    if (text && !(await confirmDialog({ title: 'Xoá đáp án?', message: `“${text}” sẽ bị bỏ khỏi câu hỏi.`, action: 'Xoá' }))) return
+    if (text && !(await confirmDialog({ title: t('delete_option'), message: t('delete_option_text', { text }), action: t('delete') }))) return
     option.remove()
   } else return
   markDirty()
@@ -113,7 +114,7 @@ const read = () => ({
 async function save() {
   for (const q of list.children) showError(q, '')
   const body = read()
-  saveState.textContent = 'Đang lưu…'
+  saveState.textContent = t('saving')
   dirty = false
   try {
     const quiz = await api(quizId ? 'PUT' : 'POST', quizId ? `/api/quizzes/${quizId}` : '/api/quizzes', body)
@@ -122,12 +123,12 @@ async function save() {
       history.replaceState(null, '', `/admin/quizzes/${quizId}`)
     }
     // Người dùng có thể đã gõ tiếp trong lúc đang lưu.
-    saveState.textContent = dirty ? 'Chưa lưu' : 'Đã lưu'
+    saveState.textContent = t(dirty ? 'unsaved' : 'saved')
     return true
   } catch (err) {
     dirty = true
     const question = err.path?.[0] === 'questions' ? list.children[err.path[1]] : null
-    saveState.textContent = question ? 'Chưa lưu được' : err.message
+    saveState.textContent = question ? t('save_failed') : err.message
     if (question) {
       showError(question, err.message)
       question.scrollIntoView({ block: 'center' })
@@ -163,12 +164,13 @@ roomForm.addEventListener('change', () => (seconds.hidden = roomForm.elements.ad
 roomForm.addEventListener('submit', (e) => {
   e.preventDefault()
   busy(roomForm.querySelector('.primary'), async () => {
-    const { tracking, advance, showAnswers } = roomForm.elements
+    const { tracking, advance, showAnswers, maxParticipants } = roomForm.elements
     try {
       const room = await api('POST', `/api/quizzes/${quizId}/rooms`, {
         tracking: tracking.value,
         advance: advance.value,
         showAnswers: showAnswers.checked,
+        maxParticipants: Number(maxParticipants.value),
         seconds: Number(roomForm.elements.seconds.value),
       })
       location.href = `/admin/rooms/${room.id}`

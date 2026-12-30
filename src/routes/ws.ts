@@ -2,6 +2,7 @@ import { upgradeWebSocket } from '@hono/bun'
 import { Hono } from 'hono'
 import type { WSContext } from 'hono/ws'
 import { AppError } from '../errors.js'
+import { parseLang } from '../i18n.js'
 import { currentUser, type Services } from './context.js'
 
 const HELLO_TIMEOUT = 10_000
@@ -15,19 +16,19 @@ export function wsRoutes({ config, auth, rooms, live }: Services) {
     async (c, next) => {
       const from = c.req.header('origin')
       const allowed = [c.req.header('host'), config.publicUrl && new URL(config.publicUrl).host]
-      if (!from || !URL.canParse(from) || !allowed.includes(new URL(from).host)) throw new AppError(403, 'Origin không hợp lệ.')
+      if (!from || !URL.canParse(from) || !allowed.includes(new URL(from).host)) throw new AppError(403, 'error.origin')
       await next()
     },
     upgradeWebSocket(async (c) => {
       const user = await currentUser(c, auth)
-      if (!user) throw new AppError(401, 'Bạn cần đăng nhập.')
+      if (!user) throw new AppError(401, 'error.login_required')
       const room = await rooms.owned(user.id, c.req.param('id')!)
       // Adapter Bun tạo WSContext mới cho mỗi sự kiện, nên phải giữ lại đúng cái đã đăng ký để gỡ ra.
       let joined: WSContext | undefined
       return {
         onOpen: (_e, socket) => {
           joined = socket
-          void live.addHost(socket, room).catch(() => socket.close(1011))
+          void live.addHost(socket, room, user.settings.language).catch(() => socket.close(1011))
         },
         onClose: () => joined && live.drop(joined, room.id),
       }
@@ -39,6 +40,7 @@ export function wsRoutes({ config, auth, rooms, live }: Services) {
     '/play/:code',
     upgradeWebSocket(async (c) => {
       const room = await rooms.byCode(c.req.param('code')!)
+      const lang = parseLang(c.req.query('lang')) ?? room.language
       let greeted = false
       let closed = false
       let joined: WSContext | undefined
@@ -49,7 +51,7 @@ export function wsRoutes({ config, auth, rooms, live }: Services) {
         if (!participant) return socket.close(4401, 'unknown participant')
         if (closed) return
         joined = socket
-        await live.addPlayer(socket, room, { participant, token })
+        await live.addPlayer(socket, room, { participant, token, lang })
       }
       return {
         onOpen: (_e, socket) => {

@@ -1,4 +1,4 @@
-<h2>Đang chờ mọi người vào phòng</h2>
-<p class="muted">{{total}} câu hỏi, {{#if identified}}theo dõi rõ ràng{{else}}ẩn danh{{/if}}, {{#if auto}}tự chuyển sau {{room.seconds}} giây{{else}}bạn tự chuyển câu{{/if}}, {{#if showAnswers}}hiện đáp án sau mỗi câu{{else}}chỉ hiện đáp án khi kết thúc{{/if}}. <span data-online>{{online}}</span> người đang trực tuyến.</p>
+<h2>{{t "host.lobby"}}</h2>
+<p class="muted">{{t "host.meta_total" n=total}} · {{#if identified}}{{t "room.identified"}}{{else}}{{t "room.anonymous"}}{{/if}} · {{#if auto}}{{t "host.meta_auto" n=room.seconds}}{{else}}{{t "host.meta_manual"}}{{/if}} · {{#if showAnswers}}{{t "host.meta_show"}}{{else}}{{t "host.meta_hide"}}{{/if}}. {{t "host.online"}} <span data-online>{{online}}</span></p>
 <div id="people">{{> people}}</div>
-<div class="controls"><button type="button" class="primary big" data-action="advance" data-version="{{room.version}}">Bắt đầu</button></div>
+<div class="controls"><button type="button" class="primary big" data-action="advance" data-version="{{room.version}}">{{t "host.start"}}</button></div>

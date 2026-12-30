@@ -1,20 +1,21 @@
 <main class="stage play" id="play" data-code="{{room.code}}">
   <div class="clock" data-clock hidden><progress max="1" value="1" aria-hidden="true"></progress><span role="timer"></span></div>
-  <p class="connection" data-connection hidden>Mất kết nối. Đang nối lại…</p>
+  <p class="connection" data-connection hidden>{{t "host.offline"}}</p>
   <div id="state">
-    <h1>{{room.title}}</h1>
+    <h1 dir="auto">{{room.title}}</h1>
     {{#if ended}}
-    <p>Phòng này đã kết thúc.</p>
+    <p>{{t "play.ended"}}</p>
     {{else}}
     <form class="stack" id="join">
-      <label for="name">Tên của bạn</label>
-      <input id="name" name="name" required maxlength="60" autocomplete="name">
-      <label for="role">Chức vụ</label>
-      <input id="role" name="role" required maxlength="60" autocomplete="organization-title" placeholder="Ví dụ: Kế toán, Học viên">
-      <p class="hint">{{#if identified}}Người tổ chức sẽ thấy tên bạn bên cạnh từng câu trả lời.{{else}}Trả lời ẩn danh. Người tổ chức thấy bạn có trong phòng, nhưng không biết bạn trả lời gì.{{/if}}</p>
+      <label for="name">{{t "play.name"}}</label>
+      <input id="name" name="name" required maxlength="60" autocomplete="name" dir="auto">
+      <label for="role">{{t "play.role"}}</label>
+      <input id="role" name="role" required maxlength="60" autocomplete="organization-title" placeholder="{{t "play.role_placeholder"}}" dir="auto">
+      <p class="hint">{{#if identified}}{{t "play.identified"}}{{else}}{{t "play.anonymous"}}{{/if}}</p>
       <p class="error" data-error role="alert" hidden></p>
-      <button class="primary big">Vào phòng</button>
+      <button class="primary big">{{t "play.join"}}</button>
     </form>
     {{/if}}
   </div>
+  {{> languages}}
 </main>
