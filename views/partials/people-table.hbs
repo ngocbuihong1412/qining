@@ -1,11 +1,11 @@
 <table>
-  <thead><tr><th>Họ tên</th><th>Chức vụ</th><th>Trả lời</th>{{#if hasKey}}<th>Kết quả</th>{{/if}}</tr></thead>
+  <thead><tr><th>{{t "common.name"}}</th><th>{{t "common.role"}}</th><th>{{t "summary.answered"}}</th>{{#if hasKey}}<th>{{t "common.result"}}</th>{{/if}}</tr></thead>
   <tbody>
     {{#each people}}
     <tr>
-      <td>{{name}}</td><td>{{role}}</td>
-      <td>{{#if answered}}{{answer}}{{else}}<span class="muted">Chưa trả lời</span>{{/if}}</td>
-      {{#if ../hasKey}}<td>{{#if (eq correct true)}}<span class="ok">Đúng</span>{{else if (eq correct false)}}<span class="no">Sai</span>{{/if}}</td>{{/if}}
+      <td><bdi>{{name}}</bdi></td><td><bdi>{{role}}</bdi></td>
+      <td>{{#if answered}}<bdi>{{answer}}</bdi>{{else}}<span class="muted">{{t "common.unanswered"}}</span>{{/if}}</td>
+      {{#if ../hasKey}}<td>{{#if (eq correct true)}}<span class="ok">{{t "common.correct"}}</span>{{else if (eq correct false)}}<span class="no">{{t "common.wrong"}}</span>{{/if}}</td>{{/if}}
     </tr>
     {{/each}}
   </tbody>

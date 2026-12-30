@@ -1,10 +1,11 @@
 <main class="narrow center-page">
   <p class="brand big">Qining</p>
-  <h1>Nhập mã phòng để tham gia</h1>
+  <h1>{{t "home.title"}}</h1>
   <form action="/" method="get" class="stack">
-    <label for="code">Mã phòng</label>
-    <input id="code" name="code" class="code-input" required maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" autofocus>
-    <button class="primary">Vào phòng</button>
+    <label for="code">{{t "home.code"}}</label>
+    <input id="code" name="code" class="code-input" required maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" autofocus>
+    <button class="primary">{{t "home.enter"}}</button>
   </form>
-  <p class="muted">Bạn là người tổ chức? <a href="/login">Đăng nhập</a> hoặc <a href="/register">tạo tài khoản</a>.</p>
+  <p class="muted">{{t "home.host"}} <a href="/login">{{t "home.login"}}</a> · <a href="/register">{{t "home.register"}}</a> · <a href="/docs">{{t "nav.docs"}}</a></p>
+  {{> languages}}
 </main>

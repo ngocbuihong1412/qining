@@ -1,17 +1,17 @@
-<h1>{{room.title}}</h1>
-<p class="big-line">Đã hết câu hỏi. Cảm ơn {{name}}.</p>
-{{#if score}}<p class="score"><strong>{{score.correct}}/{{score.total}}</strong> câu đúng</p>{{/if}}
+<h1 dir="auto">{{room.title}}</h1>
+<p class="big-line">{{t "play.thanks" name=name}}</p>
+{{#if score}}<p class="score"><strong><bdi>{{score.correct}}/{{score.total}}</bdi></strong> {{t "play.score"}}</p>{{/if}}
 {{#if results.length}}
-<h2>Kết quả và đáp án</h2>
+<h2>{{t "play.results"}}</h2>
 {{#each results}}
 <section class="report">
-  <p class="count">Câu {{inc @index}}</p>
-  <h3>{{question.text}}</h3>
+  <p class="count">{{t "common.question_n" n=(inc @index)}}</p>
+  <h3 dir="auto">{{question.text}}</h3>
   {{#if mine}}
-    {{#if (eq verdict true)}}<p class="ok">Bạn trả lời đúng</p>{{else if (eq verdict false)}}<p class="no">Bạn trả lời chưa đúng</p>{{/if}}
-    {{#if mine.text}}<div class="sent"><strong>Câu trả lời của bạn</strong><p>{{mine.text}}</p></div>{{/if}}
+    {{#if (eq verdict true)}}<p class="ok">{{t "play.right"}}</p>{{else if (eq verdict false)}}<p class="no">{{t "play.not_right"}}</p>{{/if}}
+    {{#if mine.text}}<div class="sent"><strong>{{t "play.your_answer"}}</strong><p dir="auto">{{mine.text}}</p></div>{{/if}}
   {{else}}
-  <p class="muted">Bạn chưa trả lời câu này</p>
+  <p class="muted">{{t "play.missed"}}</p>
   {{/if}}
   {{> result view}}
 </section>

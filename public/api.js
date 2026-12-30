@@ -1,25 +1,29 @@
 // @ts-check
+import { lang, t } from './i18n.js'
 
-/** Gọi REST API. Lỗi trả về luôn có message hiển thị được. */
+/** Gọi REST API. body là Blob thì gửi nguyên nội dung file. Lỗi trả về luôn có message hiển thị được. */
 export async function api(method, path, body, token) {
+  const isFile = body instanceof Blob
   let res
   try {
     res = await fetch(path, {
       method,
       headers: {
-        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        // Để thông báo lỗi cùng ngôn ngữ với trang, không theo ngôn ngữ của trình duyệt.
+        'Accept-Language': lang,
+        ...(body === undefined ? {} : { 'Content-Type': isFile ? body.type : 'application/json' }),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined || isFile ? body : JSON.stringify(body),
     })
   } catch {
-    throw new Error('Không kết nối được máy chủ. Hãy kiểm tra mạng rồi thử lại.')
+    throw new Error(t('network'))
   }
   if (res.status === 204) return null
   const data = await res.json().catch(() => null)
   if (!res.ok) {
-    const error = new Error(data?.error?.message ?? 'Máy chủ gặp lỗi. Hãy thử lại sau ít phút.')
-    throw Object.assign(error, { status: res.status, path: data?.error?.path })
+    const error = new Error(data?.error?.message ?? t('server'))
+    throw Object.assign(error, { status: res.status, path: data?.error?.path, details: data?.error?.details })
   }
   return data
 }

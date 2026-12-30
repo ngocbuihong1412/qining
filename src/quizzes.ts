@@ -40,22 +40,34 @@ export class QuizService {
       .where('id', '=', id)
       .where('user_id', '=', userId)
       .executeTakeFirst()
-    if (!quiz) throw notFound('bộ câu hỏi')
+    if (!quiz) throw notFound('quiz')
     const rows = await this.db.selectFrom('questions').selectAll().where('quiz_id', '=', id).orderBy('position').execute()
     return { ...quiz, questions: rows.map(toQuestion) }
   }
 
   async create(userId: string, input: QuizInput) {
-    const id = randomUUID()
+    const [id] = await this.createMany(userId, [input])
+    return this.get(userId, id!)
+  }
+
+  /** Tạo nhiều bộ cùng lúc: hoặc tạo được tất cả, hoặc không tạo bộ nào. */
+  async createMany(userId: string, inputs: QuizInput[]) {
     const now = Date.now()
-    await this.db.transaction().execute(async (trx) => {
-      await trx
-        .insertInto('quizzes')
-        .values({ id, user_id: userId, title: input.title, description: input.description, created_at: now, updated_at: now })
-        .execute()
-      await writeQuestions(trx, id, input)
+    return this.db.transaction().execute(async (trx) => {
+      const ids: string[] = []
+      for (const [i, input] of inputs.entries()) {
+        const id = randomUUID()
+        // Danh sách xếp theo giờ sửa mới nhất: lùi từng mili giây để giữ thứ tự của các bộ.
+        const at = now - i
+        await trx
+          .insertInto('quizzes')
+          .values({ id, user_id: userId, title: input.title, description: input.description, created_at: at, updated_at: at })
+          .execute()
+        await writeQuestions(trx, id, input)
+        ids.push(id)
+      }
+      return ids
     })
-    return this.get(userId, id)
   }
 
   /** Ghi đè toàn bộ nội dung bộ câu hỏi. */
@@ -67,7 +79,7 @@ export class QuizService {
         .where('id', '=', id)
         .where('user_id', '=', userId)
         .executeTakeFirst()
-      if (!result.numUpdatedRows) throw notFound('bộ câu hỏi')
+      if (!result.numUpdatedRows) throw notFound('quiz')
       await trx.deleteFrom('questions').where('quiz_id', '=', id).execute()
       await writeQuestions(trx, id, input)
     })
@@ -80,7 +92,7 @@ export class QuizService {
       .where('id', '=', id)
       .where('user_id', '=', userId)
       .executeTakeFirst()
-    if (!result.numDeletedRows) throw notFound('bộ câu hỏi')
+    if (!result.numDeletedRows) throw notFound('quiz')
   }
 }
 

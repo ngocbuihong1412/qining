@@ -1,6 +1,8 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import Handlebars from 'handlebars'
+import type { Theme } from './db.js'
+import { clientMessages, direction, htmlLang, languages, t, type Lang, type MessageKey } from './i18n.js'
 
 export const ROOT = join(import.meta.dirname, '..')
 const VIEWS = join(ROOT, 'views')
@@ -9,7 +11,8 @@ const hbs = Handlebars.create()
 hbs.registerHelper({
   eq: (a: unknown, b: unknown) => a === b,
   inc: (n: number) => n + 1,
-  json: (value: unknown) => JSON.stringify(value),
+  /** {{t "khoá" n=3}}: câu trong locales/ theo ngôn ngữ đang render. Kết quả được escape như mọi giá trị khác. */
+  t: (key: MessageKey, options: Handlebars.HelperOptions) => t(options.data.lang, key, options.hash),
   time: (ms: number) => {
     const iso = new Date(ms).toISOString()
     return new hbs.SafeString(`<time datetime="${iso}">${iso.slice(0, 16).replace('T', ' ')} UTC</time>`)
@@ -26,7 +29,27 @@ const partials = new Map(load('partials').map(([name, source]) => [name, hbs.com
 const pages = new Map(load('pages').map(([name, source]) => [name, hbs.compile(source)]))
 const layout = hbs.compile(readFileSync(join(VIEWS, 'layout.hbs'), 'utf8'))
 
-export const renderPartial = (name: string, data: object) => partials.get(name)!(data)
+/** Cách hiển thị của một trang: ngôn ngữ và giao diện sáng tối. */
+export interface Look {
+  lang: Lang
+  theme: Theme
+}
 
-export const renderPage = (name: string, data: { title: string } & Record<string, unknown>) =>
-  layout({ ...data, body: pages.get(name)!(data) })
+export const renderPartial = (name: string, lang: Lang, data: object) => partials.get(name)!(data, { data: { lang } })
+
+export function renderPage(name: string, { lang, theme }: Look, data: { title: string } & Record<string, unknown>) {
+  const options = { data: { lang } }
+  const view = { ...data, languages: languages(lang) }
+  return layout(
+    {
+      ...view,
+      htmlLang: htmlLang(lang),
+      dir: direction(lang),
+      theme: theme === 'system' ? null : theme,
+      // Dấu < phải được mã hoá để nội dung không đóng được thẻ script.
+      messages: JSON.stringify(clientMessages(lang)).replaceAll('<', '\\u003c'),
+      body: pages.get(name)!(view, options),
+    },
+    options,
+  )
+}
