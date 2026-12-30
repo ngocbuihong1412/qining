@@ -141,6 +141,10 @@ def build(lang: str) -> None:
             sheet.cell(row, correct_col, correct or None)
             sheet.cell(row, sample_col, sample or None)
 
+        # Danh sách chọn ghi thẳng trong ô: Excel tách mục bằng dấu phẩy và chỉ nhận tối đa 255 ký tự.
+        # Không dùng vùng ô ở sheet phụ được, vì khi nhập mỗi sheet là một bộ câu hỏi.
+        if any(c in label for label in types.values() for c in ',"') or len(",".join(types.values())) > 255:
+            raise SystemExit(f"locales/{lang}.json: question type labels must not contain commas or quotes, max 255 characters in total")
         for col, hint in zip((1, correct_col, sample_col), HINTS[lang]):
             choices = {"type": "list", "formula1": '"' + ",".join(types.values()) + '"'} if col == 1 else {}
             # showErrorMessage: Excel chặn ngay khi gõ hình thức không có trong danh sách.
