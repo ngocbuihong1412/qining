@@ -1,0 +1,37 @@
+<main class="page">
+  <div class="page-head">
+    <h1>Bộ câu hỏi</h1>
+    <a class="button primary" href="/admin/quizzes/new">Tạo bộ câu hỏi</a>
+  </div>
+  {{#if quizzes.length}}
+  <ul class="rows">
+    {{#each quizzes}}
+    <li>
+      <a class="row-main" href="/admin/quizzes/{{id}}">
+        <strong>{{title}}</strong>
+        <span class="muted">{{questionCount}} câu, sửa {{time updatedAt}}</span>
+      </a>
+      <button type="button" class="link danger" data-delete="/api/quizzes/{{id}}" data-confirm="Xoá “{{title}}”? Kết quả các phòng đã mở vẫn được giữ lại.">Xoá</button>
+    </li>
+    {{/each}}
+  </ul>
+  {{else}}
+  <p class="empty">Bạn chưa có bộ câu hỏi nào. Tạo một bộ, mở phòng, rồi gửi link cho mọi người.</p>
+  {{/if}}
+
+  {{#if rooms.length}}
+  <h2>Các phòng đã mở</h2>
+  <ul class="rows">
+    {{#each rooms}}
+    <li>
+      <a class="row-main" href="/admin/rooms/{{id}}">
+        <strong>{{title}}</strong>
+        <span class="muted">Mã {{code}}, {{participantCount}} người, {{#if (eq tracking "identified")}}rõ ràng{{else}}ẩn danh{{/if}}, mở {{time createdAt}}</span>
+      </a>
+      {{#if ended}}<span class="tag">Đã kết thúc</span>{{else if waiting}}<span class="tag wait">Đang chờ</span>{{else}}<span class="tag live">Đang diễn ra</span>{{/if}}
+      <button type="button" class="link danger" data-delete="/api/rooms/{{id}}" data-confirm="Xoá phòng {{code}} cùng toàn bộ kết quả?">Xoá</button>
+    </li>
+    {{/each}}
+  </ul>
+  {{/if}}
+</main>

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{title}}{{#unless (eq title "Qining")}} · Qining{{/unless}}</title>
+  <link rel="icon" href="/public/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/public/app.css">
+  {{#if script}}<script type="module" src="/public/{{script}}.js"></script>{{/if}}
+</head>
+<body>
+{{#if user}}
+<header class="topbar">
+  <a class="brand" href="/admin">Qining</a>
+  <nav>
+    <a href="/admin">Bộ câu hỏi</a>
+    <a href="/admin/integration">Tích hợp</a>
+    <button type="button" class="link" data-logout>Đăng xuất</button>
+  </nav>
+</header>
+{{/if}}
+{{{body}}}
+<div id="notice" role="alert" hidden></div>
+</body>
+</html>
