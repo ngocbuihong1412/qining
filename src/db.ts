@@ -60,6 +60,8 @@ export interface Schema {
     tracking: Tracking
     advance: 'manual' | 'auto'
     seconds: number
+    /** 1: hiện đáp án và thống kê sau mỗi câu. 0: đóng câu là sang thẳng câu kế tiếp. */
+    show_answers: number
     status: RoomStatus
     current_index: number
     /** Tăng mỗi lần chuyển trạng thái, để hai lệnh chuyển câu trùng nhau không nhảy cóc. */
@@ -136,6 +138,12 @@ const migrations: Record<string, Migration> = {
         sql`create index answers_participant on answers(participant_id)`,
       ]
       for (const s of statements) await s.execute(db)
+    },
+  },
+  '002_show_answers': {
+    async up(db: Kysely<unknown>) {
+      // Mặc định 1 để các phòng đã mở trước đó giữ nguyên cách chạy cũ.
+      await sql`alter table rooms add column show_answers integer not null default 1`.execute(db)
     },
   },
 }

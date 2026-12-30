@@ -1,6 +1,14 @@
 import type { WSContext } from 'hono/ws'
 import type { Question, QuestionType } from './db.js'
-import { isCorrect, type Participant, type QuestionResult, type Room, type RoomService } from './rooms.js'
+import {
+  isCorrect,
+  tallyPeople,
+  tallyQuestions,
+  type Participant,
+  type QuestionResult,
+  type Room,
+  type RoomService,
+} from './rooms.js'
 import { renderPartial } from './views.js'
 
 const TYPE_LABEL: Record<QuestionType, string> = {
@@ -17,6 +25,11 @@ interface Channel {
   hosts: Set<WSContext>
   players: Map<WSContext, Player>
 }
+/** Thống kê đã tính sẵn cho một lần đẩy, để không tính lại cho từng kết nối. */
+interface Computed {
+  result?: QuestionResult
+  results?: QuestionResult[]
+}
 type OwnAnswer = { choices: string[]; text: string } | undefined
 
 /** Câu hỏi khi đang mở. Không chứa đáp án đúng. */
@@ -30,8 +43,34 @@ const openQuestion = (q: Question) => ({
 const resultView = (r: QuestionResult, own?: OwnAnswer) => ({
   ...r,
   isOpen: r.question.type === 'open',
+  wrong: r.hasKey ? r.answered - r.correct : 0,
   options: r.options.map((o) => ({ ...o, mine: own?.choices.includes(o.id) ?? false })),
 })
+
+/**
+ * Kết quả gửi cho người tham gia khi phòng kết thúc: đáp án, thống kê chung và câu trả lời của chính họ.
+ * Không kèm tên hay câu trả lời mở của người khác.
+ */
+const ownResults = (results: QuestionResult[], own: Map<string, NonNullable<OwnAnswer>>) =>
+  results.map(({ people: _people, texts: _texts, ...r }) => {
+    const mine = own.get(r.question.id)
+    return { ...r, mine: mine ?? null, verdict: mine ? isCorrect(r.question, mine.choices) : null }
+  })
+
+/** Một người đã trả lời những câu nào, đúng hay sai. */
+const personView = (results: QuestionResult[], id: string) =>
+  results.map((r, i) => {
+    const p = r.people!.find((p) => p.id === id)!
+    return {
+      ...p,
+      number: i + 1,
+      text: r.question.text,
+      isOpen: r.question.type === 'open',
+      hasKey: r.hasKey,
+      chosen: r.options.filter((o) => p.answer.split(', ').includes(o.id)),
+      key: r.options.filter((o) => o.correct),
+    }
+  })
 
 /** Giữ các kết nối WebSocket và đẩy giao diện do máy chủ render tới từng người. */
 export class Live {
@@ -92,12 +131,13 @@ export class Live {
     // Tính thống kê một lần rồi dùng chung cho mọi kết nối.
     const question = room.questions[room.current_index]
     const result = room.status === 'reveal' && question ? await this.rooms.result(room, question) : undefined
+    const results = room.status === 'ended' ? await this.rooms.results(room) : undefined
     if (ch.hosts.size) {
-      const state = await this.hostState(room, result)
+      const state = await this.hostState(room, { result, results })
       for (const ws of ch.hosts) send(ws, state)
     }
     await Promise.all(
-      [...ch.players].map(async ([ws, player]) => send(ws, await this.playerState(room, player, result))),
+      [...ch.players].map(async ([ws, player]) => send(ws, await this.playerState(room, player, { result, results }))),
     )
   }
 
@@ -126,28 +166,34 @@ export class Live {
     const room = await this.rooms.byId(roomId)
     const people = room.status === 'lobby' ? await this.rooms.participants(roomId) : null
     const question = room.questions[room.current_index]
-    const tracked = room.tracking === 'identified' && (room.status === 'question' || room.status === 'reveal')
+    const asked = question && (room.status === 'question' || room.status === 'reveal')
+    const result = asked ? resultView(await this.rooms.result(room, question)) : null
     const message = {
       type: 'presence',
       version: room.version,
       online: this.online(roomId),
       answered: await this.rooms.answerCount(room),
       people: people && renderPartial('people', { people }),
-      roster: tracked ? renderPartial('roster', await this.rooms.result(room, question!)) : null,
+      roster: result?.people ? renderPartial('roster', result) : null,
+      live: result && room.status === 'question' ? renderPartial('result', { ...result, roster: true, live: true }) : null,
     }
     for (const ws of ch.hosts) send(ws, message)
   }
 
   // ---- Dựng giao diện ----
 
-  async hostHtml(room: Room, current?: QuestionResult) {
+  async hostHtml(room: Room, { result, results, personId }: Computed & { personId?: string } = {}) {
     const question = room.questions[room.current_index]
+    const isLast = room.current_index + 1 >= room.questions.length
     const base = {
       room,
       total: room.questions.length,
       number: room.current_index + 1,
-      isLast: room.current_index + 1 >= room.questions.length,
+      isLast,
+      // Câu cuối mà không có bước hiện đáp án: đóng câu cũng là kết thúc phòng.
+      endsNext: isLast && !room.show_answers,
       auto: room.advance === 'auto',
+      showAnswers: !!room.show_answers,
       identified: room.tracking === 'identified',
       online: this.online(room.id),
     }
@@ -155,8 +201,28 @@ export class Live {
       return renderPartial('host-lobby', { ...base, people: await this.rooms.participants(room.id) })
     }
     if (room.status === 'ended') {
-      const results = (await this.rooms.results(room)).map((r) => resultView(r))
-      return renderPartial('host-ended', { ...base, results, joined: await this.rooms.participantCount(room.id) })
+      const [all, participants] = await Promise.all([
+        results ?? this.rooms.results(room),
+        this.rooms.participants(room.id),
+      ])
+      const questions = tallyQuestions(all, participants.length)
+      const people = base.identified ? tallyPeople(all) : []
+      const person = people.find((p) => p.id === personId)
+      const graded = questions.filter((q) => q.hasKey)
+      const sum = (key: 'answered' | 'correct') => graded.reduce((n, q) => n + q[key], 0)
+      return renderPartial('host-ended', {
+        ...base,
+        joined: participants.length,
+        participants,
+        questions,
+        people: people.map((p) => ({ ...p, selected: p === person })),
+        graded: graded.length,
+        correct: sum('correct'),
+        gradedAnswers: sum('answered'),
+        correctPercent: sum('answered') ? Math.round((sum('correct') / sum('answered')) * 100) : null,
+        person: person && { ...person, answers: personView(all, person.id) },
+        results: person ? [] : all.map((r) => resultView(r)),
+      })
     }
     if (room.status === 'question') {
       return renderPartial('host-question', {
@@ -164,21 +230,21 @@ export class Live {
         question: openQuestion(question!),
         typeLabel: TYPE_LABEL[question!.type],
         answered: await this.rooms.answerCount(room),
-        // Chế độ rõ ràng: chủ phòng theo dõi từng người ngay khi câu còn mở.
-        result: base.identified ? await this.rooms.result(room, question!) : null,
+        // Chủ phòng luôn thấy đáp án và số đúng sai khi câu còn mở. Chế độ rõ ràng có thêm từng người.
+        result: resultView(await this.rooms.result(room, question!)),
       })
     }
     return renderPartial('host-reveal', {
       ...base,
-      result: resultView(current ?? (await this.rooms.result(room, question!))),
+      result: resultView(result ?? (await this.rooms.result(room, question!))),
     })
   }
 
-  private async hostState(room: Room, result?: QuestionResult) {
-    return { type: 'state', version: room.version, key: String(room.version), ...clock(room), html: await this.hostHtml(room, result) }
+  private async hostState(room: Room, computed: Computed = {}) {
+    return { type: 'state', version: room.version, key: String(room.version), ...clock(room), html: await this.hostHtml(room, computed) }
   }
 
-  private async playerState(room: Room, player: Player, current?: QuestionResult) {
+  private async playerState(room: Room, player: Player, computed: Computed = {}) {
     const question = room.questions[room.current_index]
     const own = await this.rooms.ownAnswers(room, player.token)
     const mine = question && own.get(question.id)
@@ -190,11 +256,18 @@ export class Live {
       number: room.current_index + 1,
       total: room.questions.length,
       auto: room.advance === 'auto',
+      showAnswers: !!room.show_answers,
     }
     let html: string
     if (room.status === 'lobby') html = renderPartial('play-lobby', base)
-    else if (room.status === 'ended') html = renderPartial('play-ended', { ...base, score: score(room, own) })
-    else if (room.status === 'question') {
+    else if (room.status === 'ended') {
+      const results = ownResults(computed.results ?? (await this.rooms.results(room)), own)
+      html = renderPartial('play-ended', {
+        ...base,
+        score: score(room, own),
+        results: results.map((r) => ({ ...r, view: resultView({ ...r, texts: [], people: null }, r.mine ?? undefined) })),
+      })
+    } else if (room.status === 'question') {
       html = renderPartial('play-question', {
         ...base,
         question: openQuestion(question!),
@@ -202,7 +275,7 @@ export class Live {
         mine: mine && { ...mine, label: mine.text || [...mine.choices].sort().join(', ') },
       })
     } else {
-      const { people: _hostOnly, ...result } = current ?? (await this.rooms.result(room, question!))
+      const { people: _hostOnly, ...result } = computed.result ?? (await this.rooms.result(room, question!))
       html = renderPartial('play-reveal', {
         ...base,
         result: resultView({ ...result, people: null }, mine),
@@ -225,10 +298,17 @@ export class Live {
       question: room.status === 'question' || room.status === 'reveal' ? openQuestion(question!) : null,
       ownAnswer: mine ?? null,
       result: null as object | null,
+      results: null as object | null,
+      score: null as object | null,
     }
     if (room.status === 'reveal') {
       const { answered, options, texts } = await this.rooms.result(room, question!)
       state.result = { answered, options, texts, sampleAnswer: question!.sampleAnswer }
+    }
+    if (room.status === 'ended') {
+      const own = await this.rooms.ownAnswers(room, token)
+      state.results = ownResults(await this.rooms.results(room), own)
+      state.score = score(room, own)
     }
     return state
   }

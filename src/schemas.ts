@@ -11,6 +11,17 @@ export const registerSchema = z.object({
   password: z.string().min(8, 'Mật khẩu cần ít nhất 8 ký tự.').max(200),
 })
 
+export const profileSchema = registerSchema.pick({ name: true, email: true }).extend({
+  /** Chỉ cần khi đổi email. */
+  currentPassword: z.string().max(200).default(''),
+})
+export type ProfileInput = z.infer<typeof profileSchema>
+
+export const passwordSchema = z.object({
+  currentPassword: z.string().max(200),
+  newPassword: registerSchema.shape.password,
+})
+
 export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().max(200),
   password: z.string().max(200),
@@ -47,6 +58,7 @@ export const roomSchema = z.object({
   tracking: z.enum(['anonymous', 'identified']).default('anonymous'),
   advance: z.enum(['manual', 'auto']).default('manual'),
   seconds: z.number().int().min(5, 'Tối thiểu 5 giây.').max(600, 'Tối đa 600 giây.').default(60),
+  showAnswers: z.boolean().default(false),
 })
 export type RoomInput = z.infer<typeof roomSchema>
 

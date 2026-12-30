@@ -1,3 +1,19 @@
 <h1>{{room.title}}</h1>
 <p class="big-line">Đã hết câu hỏi. Cảm ơn {{name}}.</p>
 {{#if score}}<p class="score"><strong>{{score.correct}}/{{score.total}}</strong> câu đúng</p>{{/if}}
+{{#if results.length}}
+<h2>Kết quả và đáp án</h2>
+{{#each results}}
+<section class="report">
+  <p class="count">Câu {{inc @index}}</p>
+  <h3>{{question.text}}</h3>
+  {{#if mine}}
+    {{#if (eq verdict true)}}<p class="ok">Bạn trả lời đúng</p>{{else if (eq verdict false)}}<p class="no">Bạn trả lời chưa đúng</p>{{/if}}
+    {{#if mine.text}}<div class="sent"><strong>Câu trả lời của bạn</strong><p>{{mine.text}}</p></div>{{/if}}
+  {{else}}
+  <p class="muted">Bạn chưa trả lời câu này</p>
+  {{/if}}
+  {{> result view}}
+</section>
+{{/each}}
+{{/if}}
