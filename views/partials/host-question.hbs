@@ -1,9 +1,7 @@
 <div class="panel">
   {{> question-head text=question.text}}
   <p class="muted">{{typeLabel}}</p>
-  {{#if question.options.length}}
-  <ul class="options">{{#each question.options}}<li><span class="letter">{{id}}</span><span>{{text}}</span></li>{{/each}}</ul>
-  {{/if}}
+  <div class="live-result" data-live="{{room.version}}">{{> result result roster=true live=true}}</div>
   <p class="tally"><strong data-answered>{{answered}}</strong> đã trả lời, <span data-online>{{online}}</span> đang trực tuyến</p>
   <div class="controls">
     {{#if showAnswers}}

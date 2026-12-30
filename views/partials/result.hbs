@@ -1,4 +1,8 @@
-<p class="summary">{{answered}} người trả lời{{#if hasKey}}, {{correct}} người đúng{{/if}}</p>
+{{#if live}}
+{{#if hasKey}}<p class="summary"><span class="ok">{{correct}} đúng</span>, <span class="no">{{wrong}} sai</span></p>{{/if}}
+{{else}}
+<p class="summary">{{answered}} người trả lời{{#if hasKey}}, {{correct}} người đúng, {{wrong}} người sai{{/if}}</p>
+{{/if}}
 {{#if isOpen}}
   {{#if question.sampleAnswer}}<p class="sample"><b>Đáp án gợi ý</b> {{question.sampleAnswer}}</p>{{/if}}
   {{#unless people}}{{#if texts.length}}<ul class="texts">{{#each texts}}<li>{{this}}</li>{{/each}}</ul>{{/if}}{{/unless}}

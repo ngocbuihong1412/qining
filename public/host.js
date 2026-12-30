@@ -22,6 +22,8 @@ if (!('ended' in host.dataset)) {
       // Chỉ thay phần ruột để giữ vị trí cuộn. Bỏ qua bảng của câu trước nếu tin tới muộn.
       const roster = host.querySelector(`[data-roster="${message.version}"]`)
       if (roster && message.roster !== null) roster.innerHTML = message.roster
+      const live = host.querySelector(`[data-live="${message.version}"]`)
+      if (live && message.live !== null) live.innerHTML = message.live
     },
   })
 }
