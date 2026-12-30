@@ -61,9 +61,10 @@ const QUIZ = {
   ],
 }
 
+/** Các bài kiểm tra cũ đi qua bước hiện đáp án, nên bật sẵn. Mặc định thật của API là tắt. */
 async function openRoom(settings: object = {}) {
   const quiz = (await asHost('POST', '/api/quizzes', QUIZ)).data
-  const res = await asHost('POST', `/api/quizzes/${quiz.id}/rooms`, settings)
+  const res = await asHost('POST', `/api/quizzes/${quiz.id}/rooms`, { showAnswers: true, ...settings })
   expect(res.status).toBe(201)
   return res.data
 }
@@ -214,8 +215,8 @@ test('rõ ràng: chủ phòng thấy từng người, người tham gia thì kh�
 
   const { results } = (await asHost('GET', `/api/rooms/${room.id}/results`)).data
   expect(results[0].people).toEqual([
-    { name: 'An', role: 'Kế toán', answered: true, answer: 'B', correct: true },
-    { name: 'Bình', role: 'Kế toán', answered: false, answer: '', correct: null },
+    { id: expect.any(String), name: 'An', role: 'Kế toán', answered: true, answer: 'B', correct: true },
+    { id: expect.any(String), name: 'Bình', role: 'Kế toán', answered: false, answer: '', correct: null },
   ])
   const player = socket(`/ws/play/${room.code}`, {}, { type: 'hello', token: an })
   const shown = await player.until((m) => m.type === 'state')
@@ -343,7 +344,7 @@ test('máy chủ khởi động lại thì đồng hồ vẫn chạy tiếp', as
     description: '',
     questions: [{ type: 'open', text: 'y', options: [], sampleAnswer: '' }],
   })
-  const room = await s.services.rooms.create(user.id, quiz, { tracking: 'anonymous', advance: 'auto', seconds: 1 })
+  const room = await s.services.rooms.create(user.id, quiz, { tracking: 'anonymous', advance: 'auto', seconds: 1, showAnswers: true })
   await s.services.rooms.advance(room.id, 0)
   await s.stop()
   s = await start({ ...config, databasePath: path })
@@ -351,5 +352,119 @@ test('máy chủ khởi động lại thì đồng hồ vẫn chạy tiếp', as
   const status = async () => (await s.services.rooms.byId(room.id)).status
   while ((await status()) !== 'ended' && Date.now() < deadline) await Bun.sleep(50)
   expect(await status()).toBe('ended')
+  await s.stop()
+})
+
+test('mặc định không hiện đáp án giữa chừng, đáp án và kết quả hiện ở cuối', async () => {
+  const quiz = (await asHost('POST', '/api/quizzes', QUIZ)).data
+  const room = (await asHost('POST', `/api/quizzes/${quiz.id}/rooms`, {})).data
+  expect(room.showAnswers).toBe(false)
+  const [an, binh] = [await join_(room.code, 'An'), await join_(room.code, 'Bình')]
+  const player = socket(`/ws/play/${room.code}`, {}, { type: 'hello', token: an })
+  await advance(room)
+  const q1 = (await state(room.code, an)).question.id
+  await answer(room.code, an, { questionId: q1, choices: ['A'] })
+  await answer(room.code, binh, { questionId: q1, choices: ['B'] })
+  expect((await advance(room)).data).toMatchObject({ status: 'question', currentIndex: 1 })
+  await advance(room)
+  const q3 = (await state(room.code, an)).question.id
+  await answer(room.code, binh, { questionId: q3, text: 'Bí mật của Bình' })
+  expect((await state(room.code, an)).results).toBeNull()
+  expect((await advance(room)).data.status).toBe('ended')
+
+  const last = await player.until((m) => m.html?.includes('Đã hết câu hỏi'))
+  for (const m of player.messages) if (m !== last) expect(m.html).not.toMatch(/Đáp án đúng|Tuỳ bạn/)
+  expect(last.html).toContain('<strong>0/2</strong>')
+  expect(last.html).toContain('Bạn trả lời chưa đúng')
+  expect(last.html).toMatch(/Hà Nội <em>Đáp án đúng/)
+  expect(last.html).toContain('Tuỳ bạn')
+  expect(last.html).not.toContain('Bí mật của Bình')
+  player.ws.close()
+
+  const json = await state(room.code, an)
+  expect(json.score).toEqual({ correct: 0, total: 2 })
+  expect(json.results.map((r: any) => r.verdict)).toEqual([false, null, null])
+  expect(JSON.stringify(json)).not.toContain('Bí mật')
+})
+
+test('kết thúc sớm: người tham gia chỉ thấy đáp án các câu đã hỏi', async () => {
+  const room = await openRoom({ showAnswers: false })
+  const an = await join_(room.code, 'An')
+  await advance(room)
+  const { version } = (await asHost('GET', `/api/rooms/${room.id}`)).data
+  await asHost('POST', `/api/rooms/${room.id}/end`, { version })
+  expect((await state(room.code, an)).results).toHaveLength(1)
+})
+
+test('tổng kết: số đúng sai từng câu và lọc theo một người', async () => {
+  const page = (path: string) => call('GET', path, { cookie })
+  const room = await openRoom({ tracking: 'identified', showAnswers: false })
+  const [an, binh] = [await join_(room.code, 'An'), await join_(room.code, 'Bình')]
+  await join_(room.code, 'Chi')
+  await advance(room)
+  const questionId = (await state(room.code, an)).question.id
+  await answer(room.code, an, { questionId, choices: ['B'] })
+  await answer(room.code, binh, { questionId, choices: ['A'] })
+  for (let i = 0; i < 3; i++) await advance(room)
+
+  const all = (await page(`/admin/rooms/${room.id}`)).data as string
+  expect(all).toContain('50% đúng, 50% sai')
+  const [first] = (await asHost('GET', `/api/rooms/${room.id}/results`)).data.results
+  const id = first.people.find((p: any) => p.name === 'Bình').id
+  const one = (await page(`/admin/rooms/${room.id}?participant=${id}`)).data as string
+  expect(one).toContain('<span class="ok">0 đúng</span>, <span class="no">1 sai</span>, 2 chưa trả lời')
+  expect(one).toContain('<div>A. Huế</div>')
+  // Mã lạ thì hiện tất cả.
+  expect((await page(`/admin/rooms/${room.id}?participant=x`)).data).toContain('Đúng và sai theo từng câu')
+
+  const anonymous = await openRoom()
+  await join_(anonymous.code, 'An')
+  for (let i = 0; i < 6; i++) await advance(anonymous)
+  await advance(anonymous)
+  const hidden = (await page(`/admin/rooms/${anonymous.id}`)).data as string
+  expect(hidden).toContain('Phòng ẩn danh không lưu ai trả lời gì')
+  expect(hidden).not.toContain('data-person-filter')
+})
+
+test('tài khoản: sửa tên, đổi email và mật khẩu cần mật khẩu hiện tại', async () => {
+  const mine = await register('me@example.com')
+  const put = (path: string, body: object, as = mine) => call('PUT', path, { body, cookie: as })
+  expect((await put('/api/account', { name: 'Lan Anh', email: 'me@example.com' })).data.name).toBe('Lan Anh')
+  expect((await call('GET', '/admin/account', { cookie: mine })).data).toContain('value="Lan Anh"')
+  expect((await put('/api/account', { name: 'x', email: 'new@example.com' })).status).toBe(403)
+  const password = { currentPassword: 'mat-khau-dai' }
+  expect((await put('/api/account', { name: 'x', email: 'host@example.com', ...password })).status).toBe(409)
+  expect((await put('/api/account', { name: 'x', email: 'New@example.com', ...password })).data.email).toBe('new@example.com')
+
+  const login = (pw: string) => call('POST', '/api/auth/login', { body: { email: 'new@example.com', password: pw } })
+  const elsewhere = (await login('mat-khau-dai')).headers.get('set-cookie')!.split(';')[0]!
+  expect((await put('/api/account/password', { currentPassword: 'sai', newPassword: 'mat-khau-moi' })).status).toBe(403)
+  expect((await put('/api/account/password', { ...password, newPassword: 'mat-khau-moi' })).status).toBe(204)
+  expect((await call('GET', '/api/account', { cookie: mine })).status).toBe(200)
+  expect((await call('GET', '/api/account', { cookie: elsewhere })).status).toBe(401)
+  expect((await login('mat-khau-dai')).status).toBe(401)
+  expect((await login('mat-khau-moi')).status).toBe(200)
+  expect((await call('GET', '/api/account')).status).toBe(401)
+})
+
+test('nâng cấp cơ sở dữ liệu cũ: phòng đã mở vẫn hiện đáp án sau mỗi câu', async () => {
+  const path = join(dir, 'old.db')
+  let s = await start({ ...config, databasePath: path })
+  const user = await s.services.auth.register({ name: 'A', email: 'a@example.com', password: 'mat-khau-dai' })
+  const quiz = await s.services.quizzes.create(user.id, {
+    title: 'x',
+    description: '',
+    questions: [{ type: 'open', text: 'y', options: [], sampleAnswer: '' }],
+  })
+  const settings = { tracking: 'anonymous', advance: 'manual', seconds: 60, showAnswers: false } as const
+  const room = await s.services.rooms.create(user.id, quiz, settings)
+  await s.stop()
+  const raw = new Database(path)
+  raw.run('alter table rooms drop column show_answers')
+  raw.run("delete from kysely_migration where name = '002_show_answers'")
+  raw.close()
+  s = await start({ ...config, databasePath: path })
+  await s.services.rooms.advance(room.id, 0)
+  expect((await s.services.rooms.advance(room.id, 1)).status).toBe('reveal')
   await s.stop()
 })

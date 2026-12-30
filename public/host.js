@@ -1,6 +1,7 @@
 // @ts-check
 import './admin.js'
 import { api, busy, notice } from './api.js'
+import { confirmDialog } from './confirm.js'
 import { connect } from './live.js'
 
 const host = document.getElementById('host')
@@ -25,6 +26,31 @@ if (!('ended' in host.dataset)) {
   })
 }
 
+async function endRoom() {
+  const ok = await confirmDialog({
+    title: 'Kết thúc phòng?',
+    message: 'Mọi người sẽ không trả lời được nữa và được xem kết quả cùng đáp án. Phòng đã kết thúc thì không mở lại được.',
+    action: 'Kết thúc phòng',
+  })
+  if (!ok) return
+  // Đồng hồ có thể đã chuyển câu trong lúc hộp thoại mở, nên đọc lại version. Lệch nữa thì thử thêm vài lần.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const { status, version } = await api('GET', `/api/rooms/${roomId}`)
+      if (status !== 'ended') await api('POST', `/api/rooms/${roomId}/end`, { version })
+      return
+    } catch (err) {
+      if (err.status !== 409) return notice(err.message)
+    }
+  }
+  notice('Chưa kết thúc được phòng. Hãy thử lại.')
+}
+
+// Chọn một người ở màn hình tổng kết: tải lại trang với bộ lọc đó.
+host.addEventListener('change', (e) => {
+  if (e.target.matches('[data-person-filter]')) e.target.form.requestSubmit()
+})
+
 host.addEventListener('click', async (e) => {
   const button = e.target.closest('button')
   if (!button) return
@@ -38,7 +64,7 @@ host.addEventListener('click', async (e) => {
     }
   }
   if (action) {
-    if (action === 'end' && !confirm('Kết thúc phòng ngay? Không mở lại được.')) return
+    if (action === 'end') return endRoom()
     busy(button, async () => {
       try {
         await api('POST', `/api/rooms/${roomId}/${action}`, { version: Number(version) })

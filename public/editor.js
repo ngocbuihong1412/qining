@@ -1,6 +1,7 @@
 // @ts-check
 import './admin.js'
 import { api, busy, showError } from './api.js'
+import { confirmDialog } from './confirm.js'
 
 const MAX_OPTIONS = 8
 const form = /** @type {HTMLFormElement} */ (document.getElementById('editor'))
@@ -57,7 +58,7 @@ form.addEventListener('change', (e) => {
   }
 })
 
-form.addEventListener('click', (e) => {
+form.addEventListener('click', async (e) => {
   const button = e.target.closest('button')
   if (!button) return
   const question = button.closest('.question-edit')
@@ -69,11 +70,19 @@ form.addEventListener('click', (e) => {
     button.focus()
   } else if (button.matches('[data-remove-question]')) {
     const filled = [...question.querySelectorAll('textarea, [data-option]')].some((el) => el.value.trim())
-    if (filled && !confirm('Xoá câu hỏi này?')) return
+    if (filled) {
+      const text = question.querySelector('[data-field=text]').value.trim()
+      const message = `${text ? `“${text}”` : 'Câu này'} cùng các đáp án sẽ bị bỏ khỏi bộ câu hỏi.`
+      if (!(await confirmDialog({ title: 'Xoá câu hỏi?', message, action: 'Xoá' }))) return
+    }
     question.remove()
   } else if (button.matches('[data-add-option]')) addOption(question, true)
-  else if (button.matches('[data-remove-option]')) button.closest('li').remove()
-  else return
+  else if (button.matches('[data-remove-option]')) {
+    const option = button.closest('li')
+    const text = option.querySelector('[data-option]').value.trim()
+    if (text && !(await confirmDialog({ title: 'Xoá đáp án?', message: `“${text}” sẽ bị bỏ khỏi câu hỏi.`, action: 'Xoá' }))) return
+    option.remove()
+  } else return
   markDirty()
 })
 
@@ -154,11 +163,12 @@ roomForm.addEventListener('change', () => (seconds.hidden = roomForm.elements.ad
 roomForm.addEventListener('submit', (e) => {
   e.preventDefault()
   busy(roomForm.querySelector('.primary'), async () => {
-    const { tracking, advance } = roomForm.elements
+    const { tracking, advance, showAnswers } = roomForm.elements
     try {
       const room = await api('POST', `/api/quizzes/${quizId}/rooms`, {
         tracking: tracking.value,
         advance: advance.value,
+        showAnswers: showAnswers.checked,
         seconds: Number(roomForm.elements.seconds.value),
       })
       location.href = `/admin/rooms/${room.id}`

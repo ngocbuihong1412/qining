@@ -61,6 +61,17 @@ export function pageRoutes({ config, auth, quizzes, rooms, live }: Services) {
     )
   })
 
+  pages.get('/admin/account', async (c) =>
+    c.html(
+      renderPage('account', {
+        title: 'Tài khoản',
+        user: c.var.user,
+        profile: await auth.profile(c.var.user.id),
+        script: 'account',
+      }),
+    ),
+  )
+
   pages.get('/admin/integration', (c) =>
     c.html(
       renderPage('integration', { title: 'Tích hợp', user: c.var.user, origin: origin(c, config), script: 'admin' }),
@@ -85,7 +96,7 @@ export function pageRoutes({ config, auth, quizzes, rooms, live }: Services) {
         room,
         ended: room.status === 'ended',
         joinUrl: joinUrl(c, config, room.code),
-        state: await live.hostHtml(room),
+        state: await live.hostHtml(room, { personId: c.req.query('participant') }),
         script: 'host',
       }),
     )

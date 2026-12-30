@@ -24,7 +24,7 @@ export interface QuestionResult {
   /** Câu trả lời mở, không kèm tên. */
   texts: string[]
   /** Chỉ có ở chế độ rõ ràng. */
-  people: { name: string; role: string; answered: boolean; answer: string; correct: boolean | null }[] | null
+  people: { id: string; name: string; role: string; answered: boolean; answer: string; correct: boolean | null }[] | null
 }
 
 const toRoom = (row: Selectable<Schema['rooms']>): Room => ({ ...row, questions: JSON.parse(row.questions) })
@@ -32,6 +32,26 @@ const toRoom = (row: Selectable<Schema['rooms']>): Room => ({ ...row, questions:
 const voterKey = (token: string, questionId: string) => sha256(`${token}:${questionId}`)
 
 const hasKey = (q: Question) => q.options.some((o) => o.correct)
+
+export interface QuestionTally {
+  number: number
+  text: string
+  hasKey: boolean
+  answered: number
+  correct: number
+  wrong: number
+  unanswered: number
+  correctPercent: number
+  wrongPercent: number
+}
+export interface PersonTally {
+  id: string
+  name: string
+  role: string
+  correct: number
+  wrong: number
+  unanswered: number
+}
 
 /** Đúng khi chọn đủ và không thừa. null nếu câu không chấm điểm. */
 export function isCorrect(q: Question, choices: string[]): boolean | null {
@@ -56,7 +76,11 @@ export class RoomService {
 
   // ---- Quản trị ----
 
-  async create(userId: string, quiz: { id: string; title: string; questions: Question[] }, input: RoomInput) {
+  async create(
+    userId: string,
+    quiz: { id: string; title: string; questions: Question[] },
+    { showAnswers, ...input }: RoomInput,
+  ) {
     if (!quiz.questions.length) throw new AppError(422, 'Bộ câu hỏi chưa có câu nào. Hãy thêm ít nhất một câu.')
     const id = randomUUID()
     const values = {
@@ -66,6 +90,7 @@ export class RoomService {
       title: quiz.title,
       questions: JSON.stringify(quiz.questions),
       ...input,
+      show_answers: showAnswers ? 1 : 0,
       status: 'lobby' as const,
       current_index: -1,
       version: 0,
@@ -125,13 +150,13 @@ export class RoomService {
     this.onChange(id, null)
   }
 
-  /** Chuyển sang bước kế tiếp: chờ → câu hỏi → đáp án → câu hỏi sau … → kết thúc. */
+  /** Chuyển sang bước kế tiếp: chờ → câu hỏi (→ đáp án, nếu phòng có bật) → câu hỏi sau … → kết thúc. */
   async advance(id: string, version: number) {
     const room = await this.byId(id)
     if (room.status === 'ended') throw new AppError(409, 'Phòng đã kết thúc.')
     const now = Date.now()
     const auto = room.advance === 'auto'
-    if (room.status === 'question') {
+    if (room.status === 'question' && room.show_answers) {
       return this.transition(room, version, {
         status: 'reveal',
         phase_ends_at: auto ? now + this.revealSeconds * 1000 : null,
@@ -321,10 +346,11 @@ export class RoomService {
   async results(room: Room): Promise<QuestionResult[]> {
     const closed =
       room.status === 'question' ? room.current_index : room.status === 'lobby' ? 0 : room.current_index + 1
-    return Promise.all(room.questions.slice(0, closed).map((q) => this.result(room, q)))
+    const participants = room.tracking === 'identified' ? await this.participants(room.id) : []
+    return Promise.all(room.questions.slice(0, closed).map((q) => this.result(room, q, participants)))
   }
 
-  async result(room: Room, question: Question): Promise<QuestionResult> {
+  async result(room: Room, question: Question, participants?: Participant[]): Promise<QuestionResult> {
     const rows = await this.db
       .selectFrom('answers')
       .select(['participant_id', 'choices', 'text'])
@@ -341,9 +367,10 @@ export class RoomService {
     let people: QuestionResult['people'] = null
     if (room.tracking === 'identified') {
       const byPerson = new Map(answers.map((a) => [a.participant_id, a]))
-      people = (await this.participants(room.id)).map((p) => {
+      people = (participants ?? (await this.participants(room.id))).map((p) => {
         const a = byPerson.get(p.id)
         return {
+          id: p.id,
           name: p.name,
           role: p.role,
           answered: !!a,
@@ -363,4 +390,37 @@ export class RoomService {
       people,
     }
   }
+}
+
+/** Số câu trả lời đúng, sai của từng câu. Tỉ lệ tính trên số người đã trả lời câu đó. */
+export function tallyQuestions(results: QuestionResult[], joined: number): QuestionTally[] {
+  return results.map((r, i) => {
+    const correctPercent = percent(r.correct, r.answered)
+    return {
+      number: i + 1,
+      text: r.question.text,
+      hasKey: r.hasKey,
+      answered: r.answered,
+      correct: r.correct,
+      wrong: r.hasKey ? r.answered - r.correct : 0,
+      unanswered: joined - r.answered,
+      correctPercent,
+      wrongPercent: r.hasKey && r.answered ? 100 - correctPercent : 0,
+    }
+  })
+}
+
+/** Kết quả của từng người. Chỉ có dữ liệu khi phòng ở chế độ rõ ràng. */
+export function tallyPeople(results: QuestionResult[]): PersonTally[] {
+  const tallies = new Map<string, PersonTally>()
+  for (const r of results) {
+    for (const p of r.people ?? []) {
+      let t = tallies.get(p.id)
+      if (!t) tallies.set(p.id, (t = { id: p.id, name: p.name, role: p.role, correct: 0, wrong: 0, unanswered: 0 }))
+      if (!p.answered) t.unanswered++
+      else if (p.correct === true) t.correct++
+      else if (p.correct === false) t.wrong++
+    }
+  }
+  return [...tallies.values()]
 }

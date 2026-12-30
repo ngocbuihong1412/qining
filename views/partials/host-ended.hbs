@@ -1,9 +1,108 @@
 <h2>Tổng kết</h2>
-<p class="muted">{{joined}} người tham gia, {{results.length}}/{{total}} câu đã hỏi, {{#if identified}}theo dõi rõ ràng{{else}}ẩn danh{{/if}}.</p>
 <div class="controls final">
-  {{#if results.length}}<a class="button primary" href="/api/rooms/{{room.id}}/results.csv">Tải kết quả (CSV)</a>{{/if}}
+  {{#if questions.length}}<a class="button primary" href="/api/rooms/{{room.id}}/results.csv">Tải kết quả (CSV)</a>{{/if}}
   <a href="/admin">Về danh sách</a>
 </div>
+<dl class="stats">
+  <div><dt>Người tham gia</dt><dd>{{joined}}</dd></div>
+  <div><dt>Câu đã hỏi</dt><dd>{{questions.length}}/{{total}}</dd></div>
+  {{#if graded}}
+  <div><dt>Tỉ lệ đúng</dt><dd>{{#if gradedAnswers}}{{correctPercent}}%{{else}}–{{/if}}</dd></div>
+  <div><dt>Câu trả lời đúng</dt><dd>{{correct}}/{{gradedAnswers}}</dd></div>
+  {{/if}}
+</dl>
+
+{{#if people.length}}
+<form class="filter" method="get" action="/admin/rooms/{{room.id}}">
+  <label for="participant">Lọc theo người tham gia</label>
+  <select id="participant" name="participant" data-person-filter>
+    <option value="">Tất cả mọi người</option>
+    {{#each people}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}} ({{role}})</option>{{/each}}
+  </select>
+  <noscript><button class="secondary">Lọc</button></noscript>
+</form>
+{{/if}}
+
+{{#if person}}
+<section class="board" aria-labelledby="person-title">
+  <div class="board-head">
+    <h3 id="person-title">{{person.name}} <span class="muted">{{person.role}}</span></h3>
+    <a href="/admin/rooms/{{room.id}}">Xem tất cả mọi người</a>
+  </div>
+  <p>{{#if graded}}<span class="ok">{{person.correct}} đúng</span>, <span class="no">{{person.wrong}} sai</span>, {{/if}}{{person.unanswered}} chưa trả lời</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Câu</th><th>Đã trả lời</th><th>Đáp án đúng</th><th>Kết quả</th></tr></thead>
+      <tbody>
+        {{#each person.answers}}
+        <tr>
+          <td><span class="muted">Câu {{number}}</span><br>{{text}}</td>
+          <td>{{#if answered}}{{#if isOpen}}{{answer}}{{else}}{{#each chosen}}<div>{{id}}. {{text}}</div>{{/each}}{{/if}}{{else}}<span class="muted">Chưa trả lời</span>{{/if}}</td>
+          <td>{{#if hasKey}}{{#each key}}<div>{{id}}. {{text}}</div>{{/each}}{{else}}<span class="muted">Không chấm điểm</span>{{/if}}</td>
+          <td>{{#if (eq correct true)}}<span class="ok">Đúng</span>{{else if (eq correct false)}}<span class="no">Sai</span>{{else}}<span class="muted">–</span>{{/if}}</td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+</section>
+{{else}}
+{{#if questions.length}}
+<section class="board" aria-labelledby="board-title">
+  <h3 id="board-title">Đúng và sai theo từng câu</h3>
+  <div class="table-wrap">
+    <table class="tally-table">
+      <thead><tr><th>Câu</th><th>Tỉ lệ đúng / sai</th><th class="num">Đúng</th><th class="num">Sai</th><th class="num">Chưa trả lời</th></tr></thead>
+      <tbody>
+        {{#each questions}}
+        <tr>
+          <td><span class="muted">Câu {{number}}</span><br>{{text}}</td>
+          {{#if hasKey}}
+          <td>
+            {{#if answered}}
+            <svg class="split" aria-hidden="true"><title>Đúng {{correct}}/{{answered}} ({{correctPercent}}%), sai {{wrong}}/{{answered}} ({{wrongPercent}}%)</title><rect class="split-ok" width="{{correctPercent}}%" height="100%"/><rect class="split-no" x="{{correctPercent}}%" width="{{wrongPercent}}%" height="100%"/></svg>
+            <span class="split-label">{{correctPercent}}% đúng, {{wrongPercent}}% sai</span>
+            {{else}}<span class="muted">Chưa có câu trả lời</span>{{/if}}
+          </td>
+          <td class="num">{{correct}}</td><td class="num">{{wrong}}</td>
+          {{else}}
+          <td class="muted">Không chấm điểm, {{answered}} câu trả lời</td>
+          <td class="num muted">–</td><td class="num muted">–</td>
+          {{/if}}
+          <td class="num">{{unanswered}}</td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+</section>
+{{/if}}
+
+<section class="board" aria-labelledby="people-title">
+  <h3 id="people-title">Người tham gia</h3>
+  {{#if people.length}}
+  <div class="table-wrap tall">
+    <table>
+      <thead><tr><th>Họ tên</th><th>Chức vụ</th>{{#if graded}}<th class="num">Đúng</th><th class="num">Sai</th>{{/if}}<th class="num">Chưa trả lời</th></tr></thead>
+      <tbody>
+        {{#each people}}
+        <tr>
+          <td><a href="/admin/rooms/{{../room.id}}?participant={{id}}">{{name}}</a></td><td>{{role}}</td>
+          {{#if ../graded}}<td class="num">{{correct}}</td><td class="num">{{wrong}}</td>{{/if}}<td class="num">{{unanswered}}</td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+  {{else if participants.length}}
+  {{#unless identified}}<p class="muted">Phòng ẩn danh không lưu ai trả lời gì, nên không xem được kết quả của từng người.</p>{{/unless}}
+  {{> people people=participants}}
+  {{else}}
+  <p class="empty">Không có ai tham gia phòng này.</p>
+  {{/if}}
+</section>
+{{/if}}
+
 {{#each results}}
 <section class="report">
   <p class="count">Câu {{inc @index}}</p>
