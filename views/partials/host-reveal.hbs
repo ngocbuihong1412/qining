@@ -1,0 +1,6 @@
+{{> question-head text=result.question.text}}
+{{> result result}}
+<div class="controls">
+  <button type="button" class="primary big" data-action="advance" data-version="{{room.version}}">{{#if isLast}}Xem tổng kết{{else}}Câu tiếp theo{{/if}}</button>
+  {{#unless isLast}}<button type="button" class="link danger" data-action="end" data-version="{{room.version}}">Kết thúc phòng</button>{{/unless}}
+</div>

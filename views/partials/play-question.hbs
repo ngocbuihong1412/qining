@@ -1,0 +1,21 @@
+{{> question-head text=question.text}}
+{{#if mine}}
+<div class="sent"><strong>Đã gửi câu trả lời</strong><p>{{mine.label}}</p></div>
+<p class="muted">Đáp án và thống kê sẽ hiện khi câu hỏi đóng.</p>
+{{else}}
+<form id="answer" data-question-id="{{question.id}}">
+  <p class="muted" id="how">{{typeLabel}}. Bạn chỉ gửi được một lần.</p>
+  {{#if (eq question.type "open")}}
+  <textarea name="text" rows="5" maxlength="1000" required aria-label="Câu trả lời của bạn" aria-describedby="how"></textarea>
+  {{else}}
+  <fieldset class="options pick" aria-describedby="how">
+    <legend class="visually-hidden">{{question.text}}</legend>
+    {{#each question.options}}
+    <label><input type="{{#if (eq ../question.type "single")}}radio{{else}}checkbox{{/if}}" name="choice" value="{{id}}"><span class="letter">{{id}}</span><span>{{text}}</span></label>
+    {{/each}}
+  </fieldset>
+  {{/if}}
+  <p class="error" data-error role="alert" hidden></p>
+  <button class="primary big">Gửi câu trả lời</button>
+</form>
+{{/if}}

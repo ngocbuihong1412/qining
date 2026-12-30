@@ -1,0 +1,15 @@
+<main class="page prose">
+  <h1>Tích hợp</h1>
+  <h2>Nhúng phòng vào trang nội bộ</h2>
+  <p>Thay <code>MÃ_PHÒNG</code> bằng mã của phòng. Quản trị máy chủ cần thêm địa chỉ trang nội bộ vào biến <code>EMBED_ORIGINS</code>.</p>
+  <pre><code>&lt;iframe src="{{origin}}/p/MÃ_PHÒNG" width="100%" height="640"&gt;&lt;/iframe&gt;</code></pre>
+  <h2>Gọi REST API</h2>
+  <p>Khoá API có toàn quyền trên các bộ câu hỏi và phòng của bạn. Chỉ dùng khoá ở phía máy chủ.</p>
+  <pre><code>curl {{origin}}/api/quizzes -H "Authorization: Bearer KHOÁ_API"</code></pre>
+  <button type="button" class="primary" data-api-key>Tạo khoá mới</button>
+  <p class="hint">Khoá cũ, nếu có, sẽ ngừng hoạt động.</p>
+  <div data-api-key-result hidden>
+    <p>Hãy lưu khoá này ngay, vì nó chỉ hiện một lần:</p>
+    <pre><code></code></pre>
+  </div>
+</main>

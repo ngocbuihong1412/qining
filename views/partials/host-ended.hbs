@@ -1,0 +1,13 @@
+<h2>Tổng kết</h2>
+<p class="muted">{{joined}} người tham gia, {{results.length}}/{{total}} câu đã hỏi, {{#if identified}}theo dõi rõ ràng{{else}}ẩn danh{{/if}}.</p>
+<div class="controls final">
+  {{#if results.length}}<a class="button primary" href="/api/rooms/{{room.id}}/results.csv">Tải kết quả (CSV)</a>{{/if}}
+  <a href="/admin">Về danh sách</a>
+</div>
+{{#each results}}
+<section class="report">
+  <p class="count">Câu {{inc @index}}</p>
+  <h3>{{question.text}}</h3>
+  {{> result this}}
+</section>
+{{/each}}

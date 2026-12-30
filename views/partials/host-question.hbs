@@ -1,0 +1,10 @@
+{{> question-head text=question.text}}
+<p class="muted">{{typeLabel}}</p>
+{{#if question.options.length}}
+<ul class="options">{{#each question.options}}<li><span class="letter">{{id}}</span><span>{{text}}</span></li>{{/each}}</ul>
+{{/if}}
+<p class="tally"><strong data-answered>{{answered}}</strong> đã trả lời, <span data-online>{{online}}</span> đang trực tuyến</p>
+<div class="controls">
+  <button type="button" class="primary big" data-action="advance" data-version="{{room.version}}">Đóng câu và hiện đáp án</button>
+  <button type="button" class="link danger" data-action="end" data-version="{{room.version}}">Kết thúc phòng</button>
+</div>

@@ -1,0 +1,366 @@
+import { randomInt, randomUUID } from 'node:crypto'
+import type { Selectable } from 'kysely'
+import { newToken, sha256 } from './auth.js'
+import type { DB, Question, Schema } from './db.js'
+import { AppError, notFound } from './errors.js'
+import type { AnswerInput, RoomInput } from './schemas.js'
+
+// Bỏ các ký tự dễ nhầm khi đọc to hoặc gõ lại: 0/O, 1/I/L.
+const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+const MAX_PARTICIPANTS = 1000
+
+export interface Room extends Omit<Selectable<Schema['rooms']>, 'questions'> {
+  questions: Question[]
+}
+export type Participant = Pick<Selectable<Schema['participants']>, 'id' | 'room_id' | 'name' | 'role'>
+
+export interface QuestionResult {
+  question: Question
+  answered: number
+  /** false khi người soạn không đánh dấu đáp án đúng (câu khảo sát). */
+  hasKey: boolean
+  correct: number
+  options: { id: string; text: string; correct: boolean; count: number; percent: number }[]
+  /** Câu trả lời mở, không kèm tên. */
+  texts: string[]
+  /** Chỉ có ở chế độ rõ ràng. */
+  people: { name: string; role: string; answered: boolean; answer: string; correct: boolean | null }[] | null
+}
+
+const toRoom = (row: Selectable<Schema['rooms']>): Room => ({ ...row, questions: JSON.parse(row.questions) })
+
+const voterKey = (token: string, questionId: string) => sha256(`${token}:${questionId}`)
+
+const hasKey = (q: Question) => q.options.some((o) => o.correct)
+
+/** Đúng khi chọn đủ và không thừa. null nếu câu không chấm điểm. */
+export function isCorrect(q: Question, choices: string[]): boolean | null {
+  if (!hasKey(q)) return null
+  return q.options.every((o) => o.correct === choices.includes(o.id))
+}
+
+const percent = (n: number, total: number) => (total ? Math.round((n / total) * 100) : 0)
+
+export class RoomService {
+  /** Gọi sau mỗi lần phòng đổi trạng thái. room = null nghĩa là phòng đã bị xoá. */
+  onChange: (roomId: string, room: Room | null) => void = () => {}
+  /** Gọi khi có người vào phòng hoặc gửi câu trả lời. */
+  onActivity: (roomId: string, participantId: string) => void = () => {}
+
+  private timers = new Map<string, NodeJS.Timeout>()
+
+  constructor(
+    private readonly db: DB,
+    private readonly revealSeconds: number,
+  ) {}
+
+  // ---- Quản trị ----
+
+  async create(userId: string, quiz: { id: string; title: string; questions: Question[] }, input: RoomInput) {
+    if (!quiz.questions.length) throw new AppError(422, 'Bộ câu hỏi chưa có câu nào. Hãy thêm ít nhất một câu.')
+    const id = randomUUID()
+    const values = {
+      id,
+      user_id: userId,
+      quiz_id: quiz.id,
+      title: quiz.title,
+      questions: JSON.stringify(quiz.questions),
+      ...input,
+      status: 'lobby' as const,
+      current_index: -1,
+      version: 0,
+      phase_ends_at: null,
+      created_at: Date.now(),
+      ended_at: null,
+    }
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const code = Array.from({ length: 6 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('')
+      const result = await this.db
+        .insertInto('rooms')
+        .values({ ...values, code })
+        .onConflict((oc) => oc.column('code').doNothing())
+        .executeTakeFirst()
+      if (result.numInsertedOrUpdatedRows) return this.byId(id)
+    }
+    throw new Error('Không tạo được mã phòng')
+  }
+
+  list(userId: string) {
+    return this.db
+      .selectFrom('rooms')
+      .select((eb) => [
+        'id',
+        'code',
+        'title',
+        'tracking',
+        'status',
+        'created_at as createdAt',
+        eb
+          .selectFrom('participants')
+          .select((p) => p.fn.countAll<number>().as('n'))
+          .whereRef('participants.room_id', '=', 'rooms.id')
+          .as('participantCount'),
+      ])
+      .where('user_id', '=', userId)
+      .orderBy('created_at', 'desc')
+      .limit(100)
+      .execute()
+  }
+
+  async owned(userId: string, id: string) {
+    const row = await this.db
+      .selectFrom('rooms')
+      .selectAll()
+      .where('id', '=', id)
+      .where('user_id', '=', userId)
+      .executeTakeFirst()
+    if (!row) throw notFound('phòng')
+    return toRoom(row)
+  }
+
+  async remove(userId: string, id: string) {
+    await this.owned(userId, id)
+    this.clearTimer(id)
+    await this.db.deleteFrom('rooms').where('id', '=', id).execute()
+    this.onChange(id, null)
+  }
+
+  /** Chuyển sang bước kế tiếp: chờ → câu hỏi → đáp án → câu hỏi sau … → kết thúc. */
+  async advance(id: string, version: number) {
+    const room = await this.byId(id)
+    if (room.status === 'ended') throw new AppError(409, 'Phòng đã kết thúc.')
+    const now = Date.now()
+    const auto = room.advance === 'auto'
+    if (room.status === 'question') {
+      return this.transition(room, version, {
+        status: 'reveal',
+        phase_ends_at: auto ? now + this.revealSeconds * 1000 : null,
+      })
+    }
+    const next = room.current_index + 1
+    if (next >= room.questions.length) return this.end(id, version)
+    return this.transition(room, version, {
+      status: 'question',
+      current_index: next,
+      phase_ends_at: auto ? now + room.seconds * 1000 : null,
+    })
+  }
+
+  async end(id: string, version: number) {
+    const room = await this.byId(id)
+    if (room.status === 'ended') throw new AppError(409, 'Phòng đã kết thúc.')
+    return this.transition(room, version, { status: 'ended', phase_ends_at: null, ended_at: Date.now() })
+  }
+
+  private async transition(room: Room, version: number, patch: Partial<Selectable<Schema['rooms']>>) {
+    const result = await this.db
+      .updateTable('rooms')
+      .set({ ...patch, version: version + 1 })
+      .where('id', '=', room.id)
+      .where('version', '=', version)
+      .executeTakeFirst()
+    if (!result.numUpdatedRows) throw new AppError(409, 'Phòng vừa chuyển sang bước khác.')
+    const updated = await this.byId(room.id)
+    this.schedule(updated)
+    this.onChange(updated.id, updated)
+    return updated
+  }
+
+  // ---- Đồng hồ ----
+
+  private clearTimer(id: string) {
+    clearTimeout(this.timers.get(id))
+    this.timers.delete(id)
+  }
+
+  private schedule(room: Room) {
+    this.clearTimer(room.id)
+    if (room.phase_ends_at === null) return
+    const timer = setTimeout(
+      () => {
+        this.advance(room.id, room.version).catch((err) => {
+          // 404/409: chủ phòng vừa xoá hoặc bấm chuyển trước đồng hồ.
+          if (!(err instanceof AppError)) console.error('Lỗi tự chuyển câu', err)
+        })
+      },
+      Math.max(0, room.phase_ends_at - Date.now()),
+    )
+    this.timers.set(room.id, timer)
+  }
+
+  /** Nối lại đồng hồ của các phòng đang chạy sau khi máy chủ khởi động lại. */
+  async resume() {
+    const rows = await this.db.selectFrom('rooms').selectAll().where('phase_ends_at', 'is not', null).execute()
+    for (const row of rows) this.schedule(toRoom(row))
+  }
+
+  stop() {
+    for (const id of [...this.timers.keys()]) this.clearTimer(id)
+  }
+
+  // ---- Người tham gia ----
+
+  async byCode(code: string) {
+    const row = await this.db.selectFrom('rooms').selectAll().where('code', '=', code.toUpperCase()).executeTakeFirst()
+    if (!row) throw notFound('phòng. Hãy kiểm tra lại mã')
+    return toRoom(row)
+  }
+
+  async byId(id: string) {
+    const row = await this.db.selectFrom('rooms').selectAll().where('id', '=', id).executeTakeFirst()
+    if (!row) throw notFound('phòng')
+    return toRoom(row)
+  }
+
+  async join(room: Room, input: { name: string; role: string }) {
+    if (room.status === 'ended') throw new AppError(409, 'Phòng này đã kết thúc.')
+    if ((await this.participantCount(room.id)) >= MAX_PARTICIPANTS) throw new AppError(409, 'Phòng đã đủ người.')
+    const token = newToken()
+    const id = randomUUID()
+    await this.db
+      .insertInto('participants')
+      .values({ id, room_id: room.id, ...input, token_hash: sha256(token), joined_at: Date.now() })
+      .execute()
+    this.onActivity(room.id, id)
+    return { participantId: id, token }
+  }
+
+  participantByToken(roomId: string, token: string): Promise<Participant | undefined> {
+    return this.db
+      .selectFrom('participants')
+      .select(['id', 'room_id', 'name', 'role'])
+      .where('room_id', '=', roomId)
+      .where('token_hash', '=', sha256(token))
+      .executeTakeFirst()
+  }
+
+  participants(roomId: string): Promise<Participant[]> {
+    return this.db
+      .selectFrom('participants')
+      .select(['id', 'room_id', 'name', 'role'])
+      .where('room_id', '=', roomId)
+      .orderBy('joined_at')
+      .execute()
+  }
+
+  async participantCount(roomId: string) {
+    const row = await this.db
+      .selectFrom('participants')
+      .select((eb) => eb.fn.countAll<number>().as('n'))
+      .where('room_id', '=', roomId)
+      .executeTakeFirstOrThrow()
+    return row.n
+  }
+
+  async answerCount(room: Room) {
+    const question = room.questions[room.current_index]
+    if (!question) return 0
+    const row = await this.db
+      .selectFrom('answers')
+      .select((eb) => eb.fn.countAll<number>().as('n'))
+      .where('room_id', '=', room.id)
+      .where('question_id', '=', question.id)
+      .executeTakeFirstOrThrow()
+    return row.n
+  }
+
+  /** Mỗi người chỉ trả lời mỗi câu một lần, và chỉ khi câu đó đang mở. */
+  async answer(roomId: string, participant: Participant, token: string, input: AnswerInput) {
+    await this.db.transaction().execute(async (trx) => {
+      const row = await trx.selectFrom('rooms').selectAll().where('id', '=', roomId).executeTakeFirst()
+      if (!row) throw notFound('phòng')
+      const room = toRoom(row)
+      const question = room.questions[room.current_index]
+      if (room.status !== 'question' || question?.id !== input.questionId) {
+        throw new AppError(409, 'Câu hỏi này đã đóng.')
+      }
+      const choices = [...new Set(input.choices)]
+      if (question.type === 'open') {
+        if (!input.text) throw new AppError(422, 'Hãy viết câu trả lời.')
+      } else {
+        if (!choices.length) throw new AppError(422, 'Hãy chọn đáp án.')
+        if (question.type === 'single' && choices.length > 1) throw new AppError(422, 'Câu này chỉ chọn một đáp án.')
+        if (choices.some((id) => !question.options.some((o) => o.id === id))) {
+          throw new AppError(422, 'Đáp án không hợp lệ.')
+        }
+      }
+      const result = await trx
+        .insertInto('answers')
+        .values({
+          id: randomUUID(),
+          room_id: roomId,
+          question_id: question.id,
+          voter_key: voterKey(token, question.id),
+          participant_id: room.tracking === 'identified' ? participant.id : null,
+          choices: JSON.stringify(question.type === 'open' ? [] : choices),
+          text: question.type === 'open' ? input.text : '',
+        })
+        .onConflict((oc) => oc.column('voter_key').doNothing())
+        .executeTakeFirst()
+      if (!result.numInsertedOrUpdatedRows) throw new AppError(409, 'Bạn đã trả lời câu này rồi.')
+    })
+    this.onActivity(roomId, participant.id)
+  }
+
+  /** Câu trả lời của chính người giữ token, theo id câu hỏi. */
+  async ownAnswers(room: Room, token: string) {
+    const keys = new Map(room.questions.map((q) => [voterKey(token, q.id), q.id]))
+    const rows = await this.db
+      .selectFrom('answers')
+      .select(['voter_key', 'choices', 'text'])
+      .where('voter_key', 'in', [...keys.keys()])
+      .execute()
+    return new Map(
+      rows.map((r) => [keys.get(r.voter_key)!, { choices: JSON.parse(r.choices) as string[], text: r.text }]),
+    )
+  }
+
+  // ---- Thống kê ----
+
+  /** Kết quả các câu đã đóng. Câu đang mở không được trả về, kể cả cho chủ phòng. */
+  async results(room: Room): Promise<QuestionResult[]> {
+    const closed =
+      room.status === 'question' ? room.current_index : room.status === 'lobby' ? 0 : room.current_index + 1
+    return Promise.all(room.questions.slice(0, closed).map((q) => this.result(room, q)))
+  }
+
+  async result(room: Room, question: Question): Promise<QuestionResult> {
+    const rows = await this.db
+      .selectFrom('answers')
+      .select(['participant_id', 'choices', 'text'])
+      .where('room_id', '=', room.id)
+      .where('question_id', '=', question.id)
+      .orderBy('id')
+      .execute()
+    const answers = rows.map((r) => ({ ...r, choices: JSON.parse(r.choices) as string[] }))
+    const options = question.options.map((o) => {
+      const count = answers.filter((a) => a.choices.includes(o.id)).length
+      return { ...o, count, percent: percent(count, answers.length) }
+    })
+
+    let people: QuestionResult['people'] = null
+    if (room.tracking === 'identified') {
+      const byPerson = new Map(answers.map((a) => [a.participant_id, a]))
+      people = (await this.participants(room.id)).map((p) => {
+        const a = byPerson.get(p.id)
+        return {
+          name: p.name,
+          role: p.role,
+          answered: !!a,
+          answer: a ? (question.type === 'open' ? a.text : [...a.choices].sort().join(', ')) : '',
+          correct: a ? isCorrect(question, a.choices) : null,
+        }
+      })
+    }
+
+    return {
+      question,
+      answered: answers.length,
+      hasKey: hasKey(question),
+      correct: answers.filter((a) => isCorrect(question, a.choices)).length,
+      options,
+      texts: answers.filter((a) => a.text).map((a) => a.text),
+      people,
+    }
+  }
+}

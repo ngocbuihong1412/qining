@@ -1,0 +1,32 @@
+<p class="summary">{{answered}} người trả lời{{#if hasKey}}, {{correct}} người đúng{{/if}}</p>
+{{#if isOpen}}
+  {{#if question.sampleAnswer}}<p class="sample"><b>Đáp án gợi ý</b> {{question.sampleAnswer}}</p>{{/if}}
+  {{#unless people}}{{#if texts.length}}<ul class="texts">{{#each texts}}<li>{{this}}</li>{{/each}}</ul>{{/if}}{{/unless}}
+{{else}}
+<ul class="options result">
+  {{#each options}}
+  <li class="{{#if correct}}correct{{/if}} {{#if mine}}mine{{/if}}">
+    <progress max="100" value="{{percent}}" aria-hidden="true"></progress>
+    <span class="letter">{{id}}</span>
+    <span class="option-text">{{text}}{{#if correct}} <em>Đáp án đúng</em>{{/if}}{{#if mine}} <em>Bạn chọn</em>{{/if}}</span>
+    <span class="figure"><b>{{percent}}%</b> {{count}} lượt</span>
+  </li>
+  {{/each}}
+</ul>
+{{/if}}
+{{#if people}}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Họ tên</th><th>Chức vụ</th><th>Trả lời</th>{{#if hasKey}}<th>Kết quả</th>{{/if}}</tr></thead>
+  <tbody>
+    {{#each people}}
+    <tr>
+      <td>{{name}}</td><td>{{role}}</td>
+      <td>{{#if answered}}{{answer}}{{else}}<span class="muted">Chưa trả lời</span>{{/if}}</td>
+      {{#if ../hasKey}}<td>{{#if (eq correct true)}}<span class="ok">Đúng</span>{{else if (eq correct false)}}<span class="no">Sai</span>{{/if}}</td>{{/if}}
+    </tr>
+    {{/each}}
+  </tbody>
+</table>
+</div>
+{{/if}}

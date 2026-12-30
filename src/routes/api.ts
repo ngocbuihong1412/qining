@@ -1,0 +1,174 @@
+import { Hono, type Context } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
+import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
+import { z } from 'zod'
+import { RateLimiter } from '../auth.js'
+import { resultsCsv } from '../csv.js'
+import { AppError } from '../errors.js'
+import type { Room } from '../rooms.js'
+import * as schemas from '../schemas.js'
+import { LOGIN_COOKIE, bearer, clientIp, joinUrl, origin, readBody, requireUser, type Env, type Services } from './context.js'
+
+export function apiRoutes({ config, auth, quizzes, rooms, live }: Services) {
+  const api = new Hono<Env>()
+  const loginLimit = new RateLimiter(10, 15 * 60_000)
+  const registerLimit = new RateLimiter(30, 60 * 60_000)
+
+  api.use(
+    bodyLimit({
+      maxSize: 512 * 1024,
+      onError: () => {
+        throw new AppError(413, 'Nội dung gửi lên quá lớn.')
+      },
+    }),
+  )
+  api.use(async (c, next) => {
+    await next()
+    c.header('Cache-Control', 'no-store')
+  })
+
+  // ---- Tài khoản ----
+
+  const signIn = async (c: Context, userId: string) => {
+    const { token, maxAge } = await auth.startLogin(userId)
+    setCookie(c, LOGIN_COOKIE, token, {
+      httpOnly: true,
+      sameSite: 'Lax',
+      secure: origin(c, config).startsWith('https:'),
+      path: '/',
+      maxAge,
+    })
+  }
+
+  api.post('/auth/register', async (c) => {
+    registerLimit.hit(clientIp(c, config))
+    const user = await auth.register(await readBody(c, schemas.registerSchema))
+    await signIn(c, user.id)
+    return c.json(user, 201)
+  })
+
+  api.post('/auth/login', async (c) => {
+    const { email, password } = await readBody(c, schemas.loginSchema)
+    const key = `${clientIp(c, config)}|${email}`
+    loginLimit.hit(key)
+    const user = await auth.verify(email, password)
+    loginLimit.clear(key)
+    await signIn(c, user.id)
+    return c.json(user)
+  })
+
+  api.post('/auth/logout', async (c) => {
+    await readBody(c, z.object({}))
+    const token = getCookie(c, LOGIN_COOKIE)
+    if (token) await auth.endLogin(token)
+    deleteCookie(c, LOGIN_COOKIE, { path: '/' })
+    return c.body(null, 204)
+  })
+
+  // ---- Kênh công khai (không cần tài khoản) ----
+
+  api.get('/public/rooms/:code', async (c) => {
+    const room = await rooms.byCode(c.req.param('code'))
+    return c.json({ code: room.code, title: room.title, tracking: room.tracking, status: room.status })
+  })
+
+  api.post('/public/rooms/:code/participants', async (c) => {
+    const room = await rooms.byCode(c.req.param('code'))
+    return c.json(await rooms.join(room, await readBody(c, schemas.joinSchema)), 201)
+  })
+
+  const participant = async (c: Context) => {
+    const room = await rooms.byCode(c.req.param('code')!)
+    const token = bearer(c)
+    const person = token && (await rooms.participantByToken(room.id, token))
+    if (!person) throw new AppError(401, 'Bạn chưa vào phòng này.')
+    return { room, token, person }
+  }
+
+  api.get('/public/rooms/:code/state', async (c) => {
+    const { room, token } = await participant(c)
+    return c.json(await live.playerJson(room, token))
+  })
+
+  api.post('/public/rooms/:code/answers', async (c) => {
+    const { room, token, person } = await participant(c)
+    await rooms.answer(room.id, person, token, await readBody(c, schemas.answerSchema))
+    return c.json({ ok: true }, 201)
+  })
+
+  // ---- Kênh quản trị ----
+
+  const user = requireUser(auth)
+  api.use('/account/*', user)
+  api.use('/quizzes/*', user)
+  api.use('/rooms/*', user)
+
+  api.post('/account/api-key', async (c) => {
+    await readBody(c, z.object({}))
+    return c.json({ apiKey: await auth.rotateApiKey(c.var.user.id) }, 201)
+  })
+
+  api.get('/quizzes', async (c) => c.json(await quizzes.list(c.var.user.id)))
+  api.post('/quizzes', async (c) =>
+    c.json(await quizzes.create(c.var.user.id, await readBody(c, schemas.quizSchema)), 201),
+  )
+  api.get('/quizzes/:id', async (c) => c.json(await quizzes.get(c.var.user.id, c.req.param('id'))))
+  api.put('/quizzes/:id', async (c) =>
+    c.json(await quizzes.replace(c.var.user.id, c.req.param('id'), await readBody(c, schemas.quizSchema))),
+  )
+  api.delete('/quizzes/:id', async (c) => {
+    await quizzes.remove(c.var.user.id, c.req.param('id'))
+    return c.body(null, 204)
+  })
+
+  const roomJson = (c: Context, room: Room) => ({
+    id: room.id,
+    quizId: room.quiz_id,
+    code: room.code,
+    title: room.title,
+    joinUrl: joinUrl(c, config, room.code),
+    tracking: room.tracking,
+    advance: room.advance,
+    seconds: room.seconds,
+    status: room.status,
+    currentIndex: room.current_index,
+    total: room.questions.length,
+    version: room.version,
+  })
+
+  api.post('/quizzes/:id/rooms', async (c) => {
+    const quiz = await quizzes.get(c.var.user.id, c.req.param('id'))
+    const room = await rooms.create(c.var.user.id, quiz, await readBody(c, schemas.roomSchema))
+    return c.json(roomJson(c, room), 201)
+  })
+  api.get('/rooms', async (c) => c.json(await rooms.list(c.var.user.id)))
+  api.get('/rooms/:id', async (c) => c.json(roomJson(c, await rooms.owned(c.var.user.id, c.req.param('id')))))
+  api.delete('/rooms/:id', async (c) => {
+    await rooms.remove(c.var.user.id, c.req.param('id'))
+    return c.body(null, 204)
+  })
+
+  for (const action of ['advance', 'end'] as const) {
+    api.post(`/rooms/:id/${action}`, async (c) => {
+      const room = await rooms.owned(c.var.user.id, c.req.param('id'))
+      const { version } = await readBody(c, schemas.advanceSchema)
+      return c.json(roomJson(c, await rooms[action](room.id, version)))
+    })
+  }
+
+  api.get('/rooms/:id/results', async (c) => {
+    const room = await rooms.owned(c.var.user.id, c.req.param('id'))
+    return c.json({ room: roomJson(c, room), results: await rooms.results(room) })
+  })
+  api.get('/rooms/:id/results.csv', async (c) => {
+    const room = await rooms.owned(c.var.user.id, c.req.param('id'))
+    c.header('Content-Type', 'text/csv; charset=utf-8')
+    c.header('Content-Disposition', `attachment; filename="qining-${room.code}.csv"`)
+    return c.body(resultsCsv(room, await rooms.results(room)))
+  })
+
+  api.all('*', () => {
+    throw new AppError(404, 'API này không tồn tại.')
+  })
+  return api
+}
