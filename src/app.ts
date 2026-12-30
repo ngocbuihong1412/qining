@@ -1,4 +1,4 @@
-import { serveStatic } from '@hono/node-server/serve-static'
+import { serveStatic } from '@hono/bun'
 import { Hono } from 'hono'
 import { AuthService } from './auth.js'
 import type { Config } from './config.js'

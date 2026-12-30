@@ -1,7 +1,7 @@
+import { Database } from 'bun:sqlite'
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
-import SQLite from 'better-sqlite3'
-import { Kysely, SqliteDialect, sql } from 'kysely'
+import { Kysely, SqliteDialect, sql, type SqliteDatabase } from 'kysely'
 import { Migrator, type Migration } from 'kysely/migration'
 
 export type QuestionType = 'single' | 'multiple' | 'open'
@@ -140,13 +140,30 @@ const migrations: Record<string, Migration> = {
   },
 }
 
+/** Kysely viết cho better-sqlite3: tham số truyền thành mảng, và `reader` cho biết câu lệnh có trả về dòng hay không. */
+const forKysely = (sqlite: Database): SqliteDatabase => ({
+  close: () => sqlite.close(),
+  get inTransaction() {
+    return sqlite.inTransaction
+  },
+  prepare(source) {
+    const statement = sqlite.prepare<unknown, any[]>(source)
+    return {
+      reader: statement.columnNames.length > 0,
+      all: (params) => statement.all(...params),
+      run: (params) => statement.run(...params),
+      iterate: (params) => statement.iterate(...params),
+    }
+  },
+})
+
 export async function openDatabase(path: string): Promise<DB> {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true })
-  const sqlite = new SQLite(path)
-  sqlite.pragma('journal_mode = WAL')
-  sqlite.pragma('foreign_keys = ON')
-  sqlite.pragma('busy_timeout = 5000')
-  const db = new Kysely<Schema>({ dialect: new SqliteDialect({ database: sqlite }) })
+  const sqlite = new Database(path)
+  sqlite.run('pragma journal_mode = WAL')
+  sqlite.run('pragma foreign_keys = ON')
+  sqlite.run('pragma busy_timeout = 5000')
+  const db = new Kysely<Schema>({ dialect: new SqliteDialect({ database: forKysely(sqlite) }) })
   const { error } = await new Migrator({ db, provider: { getMigrations: async () => migrations } }).migrateToLatest()
   if (error) throw error
   return db

@@ -4,13 +4,13 @@ Bộ câu hỏi phản ứng nhanh cho buổi họp và lớp học trực tuy�
 
 ## Chạy
 
-Cần Node.js 22.12 trở lên.
+Cần [Bun](https://bun.sh) 1.3 trở lên.
 
 ```sh
-npm install
-npm run dev              # phát triển, tự nạp lại
-npm run build && npm start   # chạy thật
-npm test
+bun install
+bun run dev     # phát triển, tự nạp lại
+bun run start   # chạy thật
+bun test
 ```
 
 Mở http://localhost:3000. Dữ liệu nằm trong một file SQLite, bảng được tạo tự động ở lần chạy đầu.
@@ -43,6 +43,8 @@ Một phòng đi qua các bước: chờ → câu hỏi → đáp án và thốn
 ### Ẩn danh nghĩa là gì
 
 Ở chế độ ẩn danh, cơ sở dữ liệu không lưu ai đã trả lời gì. Mỗi câu trả lời chỉ kèm một mã băm từ token nằm trên máy người tham gia, đủ để chặn trả lời hai lần. Người tổ chức vẫn thấy danh sách người có mặt. Khi phòng chỉ có một hai người, thống kê tự nó có thể cho biết ai trả lời gì.
+
+Ở chế độ rõ ràng, màn hình chủ phòng hiện ngay ai trả lời gì, đúng hay sai, từ lúc câu còn mở. Đừng chiếu màn hình này cho cả phòng nếu chưa muốn lộ đáp án.
 
 Chế độ theo dõi không đổi được sau khi mở phòng, và người tham gia được báo trước khi vào.
 

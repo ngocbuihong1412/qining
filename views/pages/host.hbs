@@ -1,22 +1,17 @@
-<main class="stage" id="host" data-room-id="{{room.id}}" {{#if ended}}data-ended{{/if}}>
+<main class="stage host" id="host" data-room-id="{{room.id}}" {{#if ended}}data-ended{{/if}}>
   {{#unless ended}}
   <div class="clock" data-clock hidden><progress max="1" value="1" aria-hidden="true"></progress><span role="timer"></span></div>
   {{/unless}}
   <div class="stage-head">
     <h1>{{room.title}}</h1>
     {{#unless ended}}
-    <p class="muted"><span data-join-hint>{{joinUrl}}</span></p>
+    <div class="invite">
+      <span class="room-code" aria-label="Mã phòng">{{room.code}}</span>
+      <span class="muted">{{joinUrl}}</span>
+      <button type="button" class="link" data-copy="{{joinUrl}}">Sao chép link</button>
+    </div>
     <p class="connection" data-connection hidden>Mất kết nối. Đang nối lại…</p>
     {{/unless}}
   </div>
-  <div class="host-grid">
-    <div id="state">{{{state}}}</div>
-    {{#unless ended}}
-    <aside class="invite">
-      <img src="{{qr}}" width="240" height="240" alt="Mã QR mở link tham gia">
-      <p class="room-code" aria-label="Mã phòng">{{room.code}}</p>
-      <button type="button" class="secondary" data-copy="{{joinUrl}}">Sao chép link</button>
-    </aside>
-    {{/unless}}
-  </div>
+  <div id="state">{{{state}}}</div>
 </main>

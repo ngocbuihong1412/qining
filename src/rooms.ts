@@ -317,7 +317,7 @@ export class RoomService {
 
   // ---- Thống kê ----
 
-  /** Kết quả các câu đã đóng. Câu đang mở không được trả về, kể cả cho chủ phòng. */
+  /** Kết quả các câu đã đóng. Câu đang mở không được trả về. */
   async results(room: Room): Promise<QuestionResult[]> {
     const closed =
       room.status === 'question' ? room.current_index : room.status === 'lobby' ? 0 : room.current_index + 1

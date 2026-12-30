@@ -14,19 +14,6 @@
   {{/each}}
 </ul>
 {{/if}}
-{{#if people}}
-<div class="table-wrap">
-<table>
-  <thead><tr><th>Họ tên</th><th>Chức vụ</th><th>Trả lời</th>{{#if hasKey}}<th>Kết quả</th>{{/if}}</tr></thead>
-  <tbody>
-    {{#each people}}
-    <tr>
-      <td>{{name}}</td><td>{{role}}</td>
-      <td>{{#if answered}}{{answer}}{{else}}<span class="muted">Chưa trả lời</span>{{/if}}</td>
-      {{#if ../hasKey}}<td>{{#if (eq correct true)}}<span class="ok">Đúng</span>{{else if (eq correct false)}}<span class="no">Sai</span>{{/if}}</td>{{/if}}
-    </tr>
-    {{/each}}
-  </tbody>
-</table>
-</div>
-{{/if}}
+{{#if people}}{{#unless roster}}
+<div class="table-wrap">{{> people-table}}</div>
+{{/unless}}{{/if}}

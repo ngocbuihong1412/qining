@@ -125,11 +125,15 @@ export class Live {
     if (!ch?.hosts.size) return
     const room = await this.rooms.byId(roomId)
     const people = room.status === 'lobby' ? await this.rooms.participants(roomId) : null
+    const question = room.questions[room.current_index]
+    const tracked = room.tracking === 'identified' && (room.status === 'question' || room.status === 'reveal')
     const message = {
       type: 'presence',
+      version: room.version,
       online: this.online(roomId),
       answered: await this.rooms.answerCount(room),
       people: people && renderPartial('people', { people }),
+      roster: tracked ? renderPartial('roster', await this.rooms.result(room, question!)) : null,
     }
     for (const ws of ch.hosts) send(ws, message)
   }
@@ -160,6 +164,8 @@ export class Live {
         question: openQuestion(question!),
         typeLabel: TYPE_LABEL[question!.type],
         answered: await this.rooms.answerCount(room),
+        // Chế độ rõ ràng: chủ phòng theo dõi từng người ngay khi câu còn mở.
+        result: base.identified ? await this.rooms.result(room, question!) : null,
       })
     }
     return renderPartial('host-reveal', {
