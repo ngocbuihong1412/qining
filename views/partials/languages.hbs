@@ -1,0 +1,3 @@
+<nav class="languages" aria-label="{{t "nav.languages"}}">
+  {{#each languages}}<a href="?lang={{code}}" lang="{{code}}" hreflang="{{code}}"{{#if current}} aria-current="true"{{/if}}>{{name}}</a>{{/each}}
+</nav>

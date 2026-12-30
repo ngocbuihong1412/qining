@@ -2,6 +2,7 @@
 import './admin.js'
 import { api, busy, notice } from './api.js'
 import { confirmDialog } from './confirm.js'
+import { t } from './i18n.js'
 import { connect } from './live.js'
 
 const host = document.getElementById('host')
@@ -16,6 +17,7 @@ if (!('ended' in host.dataset)) {
     onMessage(message) {
       if (message.type !== 'presence') return
       setText('[data-online]', message.online)
+      setText('[data-joined]', message.joined)
       setText('[data-answered]', message.answered)
       const people = document.getElementById('people')
       if (people && message.people !== null) people.innerHTML = message.people
@@ -30,9 +32,9 @@ if (!('ended' in host.dataset)) {
 
 async function endRoom() {
   const ok = await confirmDialog({
-    title: 'Kết thúc phòng?',
-    message: 'Mọi người sẽ không trả lời được nữa và được xem kết quả cùng đáp án. Phòng đã kết thúc thì không mở lại được.',
-    action: 'Kết thúc phòng',
+    title: t('end_title'),
+    message: t('end_text'),
+    action: t('end_action'),
   })
   if (!ok) return
   // Đồng hồ có thể đã chuyển câu trong lúc hộp thoại mở, nên đọc lại version. Lệch nữa thì thử thêm vài lần.
@@ -45,7 +47,7 @@ async function endRoom() {
       if (err.status !== 409) return notice(err.message)
     }
   }
-  notice('Chưa kết thúc được phòng. Hãy thử lại.')
+  notice(t('end_failed'))
 }
 
 // Chọn một người ở màn hình tổng kết: tải lại trang với bộ lọc đó.
@@ -60,9 +62,9 @@ host.addEventListener('click', async (e) => {
   if (copy) {
     try {
       await navigator.clipboard.writeText(copy)
-      notice('Đã sao chép link tham gia.')
+      notice(t('copied'))
     } catch {
-      notice(`Link tham gia: ${copy}`)
+      notice(t('copy_failed', { link: copy }))
     }
   }
   if (action) {

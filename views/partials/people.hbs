@@ -1,5 +1,5 @@
 {{#if people.length}}
-<ul class="people">{{#each people}}<li><b>{{name}}</b> {{role}}</li>{{/each}}</ul>
+<ul class="people">{{#each people}}<li><bdi><b>{{name}}</b></bdi> <bdi>{{role}}</bdi></li>{{/each}}</ul>
 {{else}}
-<p class="empty">Chưa có ai vào phòng. Gửi link hoặc mã phòng cho mọi người.</p>
+<p class="empty">{{t "host.nobody"}}</p>
 {{/if}}

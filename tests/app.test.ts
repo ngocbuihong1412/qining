@@ -1,9 +1,11 @@
 import { Database } from 'bun:sqlite'
 import { afterAll, beforeAll, expect, test } from 'bun:test'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { strToU8, zipSync } from 'fflate'
 import { loadConfig } from '../src/config.js'
+import { LANGS } from '../src/i18n.js'
 import { start } from '../src/server.js'
 
 const dir = mkdtempSync(join(tmpdir(), 'qining-'))
@@ -23,10 +25,16 @@ afterAll(async () => {
   rmSync(dir, { recursive: true })
 })
 
-async function call(method: string, path: string, opts: { body?: unknown; auth?: string; cookie?: string } = {}) {
+/** Các bài kiểm tra chạy bằng tiếng Việt, trừ khi ghi rõ ngôn ngữ khác. */
+async function call(
+  method: string,
+  path: string,
+  opts: { body?: unknown; auth?: string; cookie?: string; lang?: string } = {},
+) {
   const res = await fetch(base + path, {
     method,
     headers: {
+      'accept-language': opts.lang ?? 'vi',
       ...(opts.body === undefined ? {} : { 'content-type': 'application/json' }),
       ...(opts.auth ? { authorization: `Bearer ${opts.auth}` } : {}),
       ...(opts.cookie ? { cookie: opts.cookie } : {}),
@@ -42,8 +50,8 @@ async function call(method: string, path: string, opts: { body?: unknown; auth?:
 }
 const asHost = (method: string, path: string, body?: unknown) => call(method, path, { body, cookie })
 
-async function register(email: string) {
-  const res = await call('POST', '/api/auth/register', { body: { name: 'Lan', email, password: 'mat-khau-dai' } })
+async function register(email: string, lang?: string) {
+  const res = await call('POST', '/api/auth/register', { lang, body: { name: 'Lan', email, password: 'mat-khau-dai' } })
   expect(res.status).toBe(201)
   return res.headers.get('set-cookie')!.split(';')[0]!
 }
@@ -344,7 +352,7 @@ test('máy chủ khởi động lại thì đồng hồ vẫn chạy tiếp', as
     description: '',
     questions: [{ type: 'open', text: 'y', options: [], sampleAnswer: '' }],
   })
-  const room = await s.services.rooms.create(user.id, quiz, { tracking: 'anonymous', advance: 'auto', seconds: 1, showAnswers: true })
+  const room = await s.services.rooms.create(user.id, quiz, { tracking: 'anonymous', advance: 'auto', seconds: 1, showAnswers: true, maxParticipants: 50, language: 'vi' })
   await s.services.rooms.advance(room.id, 0)
   await s.stop()
   s = await start({ ...config, databasePath: path })
@@ -374,9 +382,9 @@ test('mặc định không hiện đáp án giữa chừng, đáp án và kết 
 
   const last = await player.until((m) => m.html?.includes('Đã hết câu hỏi'))
   for (const m of player.messages) if (m !== last) expect(m.html).not.toMatch(/Đáp án đúng|Tuỳ bạn/)
-  expect(last.html).toContain('<strong>0/2</strong>')
+  expect(last.html).toContain('<strong><bdi>0/2</bdi></strong>')
   expect(last.html).toContain('Bạn trả lời chưa đúng')
-  expect(last.html).toMatch(/Hà Nội <em>Đáp án đúng/)
+  expect(last.html).toMatch(/Hà Nội<\/bdi> <em>Đáp án đúng/)
   expect(last.html).toContain('Tuỳ bạn')
   expect(last.html).not.toContain('Bí mật của Bình')
   player.ws.close()
@@ -408,12 +416,12 @@ test('tổng kết: số đúng sai từng câu và lọc theo một người', 
   for (let i = 0; i < 3; i++) await advance(room)
 
   const all = (await page(`/admin/rooms/${room.id}`)).data as string
-  expect(all).toContain('50% đúng, 50% sai')
+  expect(all).toContain('50% đúng · 50% sai')
   const [first] = (await asHost('GET', `/api/rooms/${room.id}/results`)).data.results
   const id = first.people.find((p: any) => p.name === 'Bình').id
   const one = (await page(`/admin/rooms/${room.id}?participant=${id}`)).data as string
-  expect(one).toContain('<span class="ok">0 đúng</span>, <span class="no">1 sai</span>, 2 chưa trả lời')
-  expect(one).toContain('<div>A. Huế</div>')
+  expect(one).toContain('<span class="ok">0 đúng</span> · <span class="no">1 sai</span> · 2 chưa trả lời')
+  expect(one).toContain('<div>A. <bdi>Huế</bdi></div>')
   // Mã lạ thì hiện tất cả.
   expect((await page(`/admin/rooms/${room.id}?participant=x`)).data).toContain('Đúng và sai theo từng câu')
 
@@ -461,14 +469,20 @@ test('nâng cấp cơ sở dữ liệu cũ: phòng đã mở vẫn hiện đáp 
     description: '',
     questions: [{ type: 'open', text: 'y', options: [], sampleAnswer: '' }],
   })
-  const settings = { tracking: 'anonymous', advance: 'manual', seconds: 60, showAnswers: false } as const
+  const settings = { tracking: 'anonymous', advance: 'manual', seconds: 60, showAnswers: false, maxParticipants: 50, language: 'en' } as const
   const room = await s.services.rooms.create(user.id, quiz, settings)
   await s.stop()
   const raw = new Database(path)
   raw.run('alter table rooms drop column show_answers')
-  raw.run("delete from kysely_migration where name = '002_show_answers'")
+  for (const column of ['theme', 'language', 'max_participants']) raw.run(`alter table users drop column ${column}`)
+  for (const column of ['language', 'max_participants']) raw.run(`alter table rooms drop column ${column}`)
+  raw.run("delete from kysely_migration where name in ('002_show_answers', '003_settings')")
   raw.close()
   s = await start({ ...config, databasePath: path })
+  // Tài khoản và phòng có từ trước vẫn là tiếng Việt, và phòng cũ không bị siết còn 50 người.
+  expect(await s.services.rooms.byId(room.id)).toMatchObject({ language: 'vi', max_participants: 1000 })
+  const { token } = await s.services.auth.startLogin(user.id)
+  expect((await s.services.auth.userByLogin(token))!.settings).toEqual({ theme: 'system', language: 'vi', maxParticipants: 50 })
   await s.services.rooms.advance(room.id, 0)
   expect((await s.services.rooms.advance(room.id, 1)).status).toBe('reveal')
   await s.stop()
@@ -480,7 +494,7 @@ test('chủ phòng ẩn danh thấy đáp án và số đúng sai trực tiếp,
   await advance(room)
   const host = socket(`/ws/host/${room.id}`, { cookie, origin: base })
   const first = await host.until((m) => m.type === 'state')
-  expect(first.html).toMatch(/Hà Nội <em>Đáp án đúng/)
+  expect(first.html).toMatch(/Hà Nội<\/bdi> <em>Đáp án đúng/)
   await answer(room.code, an, { questionId: (await state(room.code, an)).question.id, choices: ['A'] })
   const live = await host.until((m) => m.live?.includes('1 sai'))
   expect(live.live).toContain('0 đúng')
@@ -491,4 +505,227 @@ test('chủ phòng ẩn danh thấy đáp án và số đúng sai trực tiếp,
   const player = socket(`/ws/play/${room.code}`, {}, { type: 'hello', token: an })
   expect((await player.until((m) => m.type === 'state')).html).not.toMatch(/Đáp án đúng|1 sai/)
   player.ws.close()
+})
+
+test('giới hạn số người: mặc định 50, vào cùng lúc cũng không vượt', async () => {
+  expect((await openRoom()).maxParticipants).toBe(50)
+  const room = await openRoom({ maxParticipants: 3 })
+  const join = (name: string) =>
+    call('POST', `/api/public/rooms/${room.code}/participants`, { body: { name, role: 'x' }, lang: 'en' })
+  const results = await Promise.all(Array.from({ length: 8 }, (_, i) => join(`P${i}`)))
+  expect(results.filter((r) => r.status === 201)).toHaveLength(3)
+  const refused = results.find((r) => r.status === 409)!
+  expect(refused.data.error.message).toBe('The room is full (3 people). Please contact the host.')
+
+  const quiz = (await asHost('POST', '/api/quizzes', QUIZ)).data
+  for (const maxParticipants of [0, 1001, 2.5, '5']) {
+    expect((await asHost('POST', `/api/quizzes/${quiz.id}/rooms`, { maxParticipants })).status).toBe(422)
+  }
+  const host = socket(`/ws/host/${room.id}`, { cookie, origin: base })
+  expect((await host.until((m) => m.type === 'presence')).joined).toBe(3)
+  host.ws.close()
+})
+
+test('cấu hình: ngôn ngữ, giao diện và số người mặc định', async () => {
+  const mine = await register('settings@example.com', 'en-US,en;q=0.9')
+  const page = async (path: string, extra = '') => (await call('GET', path, { cookie: mine + extra })).data as string
+  expect(await page('/admin')).toMatch(/<html lang="en" dir="ltr">[\s\S]*New quiz/)
+
+  const settings = { theme: 'dark', language: 'ar', maxParticipants: 12 }
+  expect((await call('PUT', '/api/account/settings', { cookie: mine, body: { ...settings, theme: 'x' } })).status).toBe(422)
+  expect((await call('PUT', '/api/account/settings', { cookie: mine, body: settings })).data).toEqual(settings)
+  expect(await page('/admin')).toContain('<html lang="ar" dir="rtl" data-theme="dark">')
+
+  const quiz = (await call('POST', '/api/quizzes', { cookie: mine, body: QUIZ })).data
+  expect(await page(`/admin/quizzes/${quiz.id}`)).toMatch(/name="maxParticipants"[^>]*value="12"/)
+  const room = (await call('POST', `/api/quizzes/${quiz.id}/rooms`, { cookie: mine, body: {} })).data
+  expect(room.maxParticipants).toBe(12)
+
+  // Người tham gia: theo ngôn ngữ của phòng, trừ khi tự chọn. Lựa chọn được ghi nhớ.
+  const play = `/p/${room.code}`
+  expect((await call('GET', play)).data).toContain('<html lang="ar" dir="rtl">')
+  const chosen = await call('GET', `${play}?lang=cn`)
+  expect(chosen.data).toContain('<html lang="zh-Hans" dir="ltr">')
+  expect((await call('GET', play, { cookie: chosen.headers.get('set-cookie')!.split(';')[0] })).data).toContain('zh-Hans')
+
+  const token = await join_(room.code, 'An')
+  for (const [query, text] of [['', 'مرحبًا An'], ['?lang=zh-Hans', 'An，您好'], ['?lang=ja', 'Anさん']]) {
+    const player = socket(`/ws/play/${room.code}${query}`, {}, { type: 'hello', token })
+    expect((await player.until((m) => m.type === 'state')).html).toContain(text!)
+    player.ws.close()
+  }
+})
+
+test('tiếng Anh là mặc định, lỗi theo Accept-Language', async () => {
+  expect((await call('GET', '/')).data).toContain('Enter a room code to join')
+  expect((await call('GET', '/khong-co')).data).toContain('This page does not exist.')
+  const wrong = async (lang: string) =>
+    (await call('POST', '/api/quizzes', { cookie, lang, body: { title: 'x'.repeat(151) } })).data.error.message
+  expect(await wrong('de')).toBe('At most 150 characters.')
+  expect(await wrong('en; Q=0.5, vi; q=0.9')).toBe('Tối đa 150 ký tự.')
+  expect(await wrong('de, fr;q=0.8, en;q=0.5')).toBe('150 caractères au maximum.')
+})
+
+test('các bản dịch đủ khoá, đúng tham số, và mọi khoá dùng trong mã đều tồn tại', () => {
+  const root = join(import.meta.dirname, '..')
+  const read = (lang: string) => JSON.parse(readFileSync(join(root, 'locales', `${lang}.json`), 'utf8')) as Record<string, string>
+  const params = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join()
+  const en = read('en')
+  for (const lang of LANGS) {
+    const own = read(lang)
+    expect(Object.keys(own), lang).toEqual(Object.keys(en))
+    for (const key in en) expect(params(own[key]!), `${lang} ${key}`).toBe(params(en[key]!))
+  }
+  const files = (pattern: string) => [...new Bun.Glob(pattern).scanSync(root)].map((f) => readFileSync(join(root, f), 'utf8'))
+  const used = [
+    ...files('views/**/*.hbs').flatMap((s) => [...s.matchAll(/\{\{t "([^"]+)"|\(t "([^"]+)"/g)].map((m) => m[1] ?? m[2]!)),
+    ...files('public/*.js').flatMap((s) => [...s.matchAll(/\bt\('(\w+)'/g)].map((m) => `js.${m[1]}`)),
+  ]
+  expect(used.length).toBeGreaterThan(150)
+  expect(used.filter((key) => !(key in en))).toEqual([])
+})
+
+const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+async function upload(file: Uint8Array<ArrayBuffer>, type = XLSX, lang = 'vi') {
+  const headers = { cookie, 'content-type': type, 'accept-language': lang }
+  const res = await fetch(`${base}/api/quizzes/import`, { method: 'POST', headers, body: file })
+  return { status: res.status, data: (await res.json()) as any }
+}
+/** Tạo file .xlsx tối thiểu. Ô là chuỗi, hoặc { v, s } cho số có kiểu định dạng s (1 là ngày, 2 là 0.00). */
+function xlsx(sheets: Record<string, Record<string, string | { v: number; s: number }>>) {
+  const escape = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;')
+  const names = Object.keys(sheets)
+  const parts: Record<string, string> = {
+    'xl/workbook.xml': `<workbook xmlns:r="r"><sheets>${names.map((n, i) => `<sheet name="${escape(n)}" sheetId="${i + 1}" r:id="rId${i}"/>`).join('')}</sheets></workbook>`,
+    'xl/_rels/workbook.xml.rels': `<Relationships>${names.map((_, i) => `<Relationship Id="rId${i}" Target="worksheets/sheet${i}.xml"/>`).join('')}</Relationships>`,
+    'xl/styles.xml': '<styleSheet><cellStyleXfs><xf numFmtId="14"/></cellStyleXfs><cellXfs><xf numFmtId="0"/><xf numFmtId="14"/><xf numFmtId="2"/></cellXfs></styleSheet>',
+    // Excel tiếng Nhật ghi kèm phiên âm trong rPh: không được lẫn vào nội dung.
+    'xl/sharedStrings.xml': '<sst><si><r><t>東</t></r><r><t>京</t></r><rPh sb="0" eb="2"><t>トウキョウ</t></rPh></si></sst>',
+  }
+  names.forEach((name, i) => {
+    const cells = Object.entries(sheets[name]!).map(([ref, value]) => {
+      const row = ref.replace(/\D/g, '')
+      const cell =
+        typeof value === 'object' ? `<c r="${ref}" s="${value.s}"><v>${value.v}</v></c>`
+        : value === '東京' ? `<c r="${ref}" t="s"><v>0</v></c>`
+        : `<c r="${ref}" t="inlineStr"><is><t>${escape(value)}</t></is></c>`
+      return `<row r="${row}">${cell}</row>`
+    })
+    parts[`xl/worksheets/sheet${i}.xml`] = `<worksheet><sheetData>${cells.join('')}</sheetData></worksheet>`
+  })
+  return zipSync(Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, strToU8(v)]))) as Uint8Array<ArrayBuffer>
+}
+const HEADER = { A4: 'Type', B4: 'Question', C4: 'Option A', D4: 'Option B', E4: 'Option C', K4: 'Correct', L4: 'Sample answer' }
+
+test('Excel: file mẫu của mọi ngôn ngữ nhập được, luôn tạo bộ mới', async () => {
+  for (const lang of LANGS) {
+    const res = await fetch(`${base}/public/templates/qining-template-${lang}.xlsx`)
+    expect(res.headers.get('content-type'), lang).toBe(XLSX)
+    const file = new Uint8Array(await res.arrayBuffer())
+    const { status, data } = await upload(file)
+    expect(status, lang).toBe(201)
+    expect(data.quizzes.map((q: any) => q.questionCount), lang).toEqual([4, 1])
+    const quiz = (await asHost('GET', `/api/quizzes/${data.quizzes[0].id}`)).data
+    expect(quiz.questions.map((q: any) => [q.type, q.options.map((o: any) => o.correct)])).toEqual([
+      ['single', [false, true, false]],
+      ['multiple', [true, false, true, false]],
+      ['single', [false, false, false]],
+      ['open', []],
+    ])
+    if (lang === 'vi') {
+      const count = async () => (await asHost('GET', '/api/quizzes')).data.length
+      const before = await count()
+      await upload(file)
+      expect(await count()).toBe(before + 2)
+      expect((await asHost('GET', '/api/quizzes')).data[0].title).toBe('Khởi động họp tuần')
+      expect((await asHost('GET', `/api/quizzes/${data.quizzes[0].id}`)).data).toEqual(quiz)
+    }
+  }
+})
+
+test('Excel: suy ra hình thức và tên từ sheet, đọc đúng chữ', async () => {
+  const { status, data } = await upload(
+    xlsx({
+      'Ôn tập': { ...HEADER, B5: '東京', C5: 'A & <b>', D5: 'x', K5: 'b', B6: 'Nhiều?', C6: '1', D6: '2', E6: '3', K6: 'a;C', B7: 'Mở?', L7: 'gợi ý',
+        // Số thường, và ngày nằm ở cột ghi chú ngoài mẫu, đều không phải lỗi.
+        B8: 'Pi?', C8: { v: 3.14, s: 2 }, D8: '3', N8: { v: 46000, s: 1 } },
+      Trống: {},
+    }),
+  )
+  expect(status).toBe(201)
+  expect(data.quizzes).toHaveLength(1)
+  const quiz = (await asHost('GET', `/api/quizzes/${data.quizzes[0].id}`)).data
+  expect(quiz.title).toBe('Ôn tập')
+  expect(quiz.questions.map((q: any) => [q.type, q.text, q.sampleAnswer])).toEqual([
+    ['single', '東京', ''],
+    ['multiple', 'Nhiều?', ''],
+    ['open', 'Mở?', 'gợi ý'],
+    ['single', 'Pi?', ''],
+  ])
+  expect(quiz.questions[0].options).toEqual([
+    { id: 'A', text: 'A & <b>', correct: false },
+    { id: 'B', text: 'x', correct: true },
+  ])
+})
+
+test('Excel: có lỗi thì báo hết theo từng dòng và không tạo bộ nào', async () => {
+  const before = (await asHost('GET', '/api/quizzes')).data.length
+  const { status, data } = await upload(
+    xlsx({
+      Tốt: { ...HEADER, B5: 'Ổn?', C5: '1', D5: '2' },
+      Lỗi: {
+        ...HEADER,
+        A5: 'abc', B5: 'Sai hình thức',
+        B6: 'Sai đáp án', C6: '1', D6: '2', K6: 'C',
+        B7: 'Ngày', C7: { v: 46000, s: 1 }, D7: 'x',
+        B8: 'Một đáp án', C8: '1',
+        A9: 'Single choice', C9: '1', D9: '2',
+      },
+      'Ghi chú': { A1: 'không phải bộ câu hỏi' },
+      Xa: { ...HEADER, XFD1048576: 'x' },
+    }),
+  )
+  expect(status).toBe(422)
+  expect(data.error.details).toEqual([
+    'Sheet “Lỗi”, dòng 5: “abc” không phải là hình thức câu hỏi hợp lệ.',
+    'Sheet “Lỗi”, dòng 6: “C” không phải là một đáp án của dòng này.',
+    'Sheet “Lỗi”, dòng 7: Ô C7 đang ở định dạng ngày hoặc số. Hãy đổi sang dạng Text rồi gõ lại.',
+    'Sheet “Lỗi”, dòng 8: Cần ít nhất 2 đáp án.',
+    'Sheet “Lỗi”, dòng 9: Câu hỏi chưa có nội dung.',
+    'Sheet “Ghi chú”: Thiếu dòng tiêu đề có cột “Câu hỏi”. Hãy giữ nguyên dòng tiêu đề của file mẫu.',
+    'Sheet “Xa”: Có nội dung nằm ngoài bảng câu hỏi. Hãy xoá các dòng hoặc cột thừa.',
+  ])
+  const bytes = (s: string) => strToU8(s) as Uint8Array<ArrayBuffer>
+  expect((await upload(bytes('không phải excel'))).status).toBe(422)
+  expect((await upload(bytes('{}'), 'application/json')).status).toBe(415)
+  expect((await upload(new Uint8Array(2 * 1024 * 1024 + 1))).status).toBe(413)
+  const bomb = zipSync({ 'xl/workbook.xml': new Uint8Array(30 * 1024 * 1024) }) as Uint8Array<ArrayBuffer>
+  expect(bomb.length).toBeLessThan(100_000)
+  expect((await upload(bomb)).status).toBe(413)
+  expect((await asHost('GET', '/api/quizzes')).data).toHaveLength(before)
+})
+
+test('tài liệu: mọi trang mở được, mọi link nội bộ đều tới đúng chỗ, có tìm kiếm', async () => {
+  const get = async (path: string) => (await call('GET', path)).data as string
+  for (const lang of ['en', 'vi']) {
+    const urls = [...(await get(`/docs?lang=${lang}`)).matchAll(/<li><a href="(\/docs[^"]*)"/g)].map((m) => m[1]!)
+    expect(urls.length).toBeGreaterThan(10)
+    const pages = new Map(await Promise.all(urls.map(async (u) => [u, await get(`${u}?lang=${lang}`)] as const)))
+    for (const [url, html] of pages) {
+      expect(html, url).toMatch(/<article class="markdown"><h1 /)
+      const article = html.slice(html.indexOf('<article'), html.indexOf('</article>'))
+      for (const [, href] of article.matchAll(/href="([^"]+)"/g)) {
+        if (/^https?:/.test(href!)) continue
+        const [path, hash] = href!.split('#')
+        const target = pages.get(path || url)
+        expect(target, `${lang} ${url} -> ${href}`).toBeDefined()
+        if (hash) expect(target).toContain(`id="${decodeURIComponent(hash)}"`)
+      }
+    }
+  }
+  expect(await get('/docs?lang=fr')).toContain('<article class="markdown" lang="en" dir="ltr">')
+  expect(await get('/docs?lang=vi&q=sao+luu')).toContain('href="/docs/start/deployment"')
+  expect(await get('/docs?q=%3Cscript%3E')).not.toContain('<script>')
+  expect((await call('GET', '/docs/../package.json')).status).toBe(404)
+  expect((await call('GET', '/docs/khong-co')).status).toBe(404)
 })

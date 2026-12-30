@@ -1,5 +1,5 @@
 <li>
-  <input type="checkbox" data-correct aria-label="Đáp án đúng" {{#if correct}}checked{{/if}}>
-  <input type="text" data-option maxlength="200" aria-label="Nội dung đáp án" placeholder="Nội dung đáp án" value="{{#if id}}{{text}}{{/if}}">
-  <button type="button" class="link" data-remove-option aria-label="Xoá đáp án này">Xoá</button>
+  <input type="checkbox" data-correct aria-label="{{t "editor.option_correct"}}" {{#if correct}}checked{{/if}}>
+  <input type="text" data-option maxlength="200" aria-label="{{t "editor.option_text"}}" placeholder="{{t "editor.option_text"}}" value="{{#if id}}{{text}}{{/if}}" dir="auto">
+  <button type="button" class="link" data-remove-option aria-label="{{t "editor.remove_option"}}">{{t "common.delete"}}</button>
 </li>

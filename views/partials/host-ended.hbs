@@ -1,45 +1,45 @@
-<h2>Tổng kết</h2>
+<h2>{{t "summary.title"}}</h2>
 <div class="controls final">
-  {{#if questions.length}}<a class="button primary" href="/api/rooms/{{room.id}}/results.csv">Tải kết quả (CSV)</a>{{/if}}
-  <a href="/admin">Về danh sách</a>
+  {{#if questions.length}}<a class="button primary" href="/api/rooms/{{room.id}}/results.csv">{{t "summary.csv"}}</a>{{/if}}
+  <a href="/admin">{{t "summary.back"}}</a>
 </div>
 <dl class="stats">
-  <div><dt>Người tham gia</dt><dd>{{joined}}</dd></div>
-  <div><dt>Câu đã hỏi</dt><dd>{{questions.length}}/{{total}}</dd></div>
+  <div><dt>{{t "summary.participants"}}</dt><dd><bdi>{{joined}}/{{room.max_participants}}</bdi></dd></div>
+  <div><dt>{{t "summary.asked"}}</dt><dd><bdi>{{questions.length}}/{{total}}</bdi></dd></div>
   {{#if graded}}
-  <div><dt>Tỉ lệ đúng</dt><dd>{{#if gradedAnswers}}{{correctPercent}}%{{else}}–{{/if}}</dd></div>
-  <div><dt>Câu trả lời đúng</dt><dd>{{correct}}/{{gradedAnswers}}</dd></div>
+  <div><dt>{{t "summary.correct_rate"}}</dt><dd>{{#if gradedAnswers}}{{correctPercent}}%{{else}}–{{/if}}</dd></div>
+  <div><dt>{{t "summary.correct_answers"}}</dt><dd><bdi>{{correct}}/{{gradedAnswers}}</bdi></dd></div>
   {{/if}}
 </dl>
 
 {{#if people.length}}
 <form class="filter" method="get" action="/admin/rooms/{{room.id}}">
-  <label for="participant">Lọc theo người tham gia</label>
+  <label for="participant">{{t "summary.filter"}}</label>
   <select id="participant" name="participant" data-person-filter>
-    <option value="">Tất cả mọi người</option>
+    <option value="">{{t "summary.everyone"}}</option>
     {{#each people}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}} ({{role}})</option>{{/each}}
   </select>
-  <noscript><button class="secondary">Lọc</button></noscript>
+  <noscript><button class="secondary">{{t "summary.apply"}}</button></noscript>
 </form>
 {{/if}}
 
 {{#if person}}
 <section class="board" aria-labelledby="person-title">
   <div class="board-head">
-    <h3 id="person-title">{{person.name}} <span class="muted">{{person.role}}</span></h3>
-    <a href="/admin/rooms/{{room.id}}">Xem tất cả mọi người</a>
+    <h3 id="person-title"><bdi>{{person.name}}</bdi> <bdi class="muted">{{person.role}}</bdi></h3>
+    <a href="/admin/rooms/{{room.id}}">{{t "summary.see_everyone"}}</a>
   </div>
-  <p>{{#if graded}}<span class="ok">{{person.correct}} đúng</span>, <span class="no">{{person.wrong}} sai</span>, {{/if}}{{person.unanswered}} chưa trả lời</p>
+  <p>{{#if graded}}<span class="ok">{{t "common.n_correct" n=person.correct}}</span> · <span class="no">{{t "common.n_wrong" n=person.wrong}}</span> · {{/if}}{{t "common.n_unanswered" n=person.unanswered}}</p>
   <div class="table-wrap">
     <table>
-      <thead><tr><th>Câu</th><th>Đã trả lời</th><th>Đáp án đúng</th><th>Kết quả</th></tr></thead>
+      <thead><tr><th>{{t "summary.question"}}</th><th>{{t "summary.answered"}}</th><th>{{t "common.correct_answer"}}</th><th>{{t "common.result"}}</th></tr></thead>
       <tbody>
         {{#each person.answers}}
         <tr>
-          <td><span class="muted">Câu {{number}}</span><br>{{text}}</td>
-          <td>{{#if answered}}{{#if isOpen}}{{answer}}{{else}}{{#each chosen}}<div>{{id}}. {{text}}</div>{{/each}}{{/if}}{{else}}<span class="muted">Chưa trả lời</span>{{/if}}</td>
-          <td>{{#if hasKey}}{{#each key}}<div>{{id}}. {{text}}</div>{{/each}}{{else}}<span class="muted">Không chấm điểm</span>{{/if}}</td>
-          <td>{{#if (eq correct true)}}<span class="ok">Đúng</span>{{else if (eq correct false)}}<span class="no">Sai</span>{{else}}<span class="muted">–</span>{{/if}}</td>
+          <td><span class="muted">{{t "common.question_n" n=number}}</span><div dir="auto">{{text}}</div></td>
+          <td>{{#if answered}}{{#if isOpen}}<bdi>{{answer}}</bdi>{{else}}{{#each chosen}}<div>{{id}}. <bdi>{{text}}</bdi></div>{{/each}}{{/if}}{{else}}<span class="muted">{{t "common.unanswered"}}</span>{{/if}}</td>
+          <td>{{#if hasKey}}{{#each key}}<div>{{id}}. <bdi>{{text}}</bdi></div>{{/each}}{{else}}<span class="muted">{{t "summary.not_graded"}}</span>{{/if}}</td>
+          <td>{{#if (eq correct true)}}<span class="ok">{{t "common.correct"}}</span>{{else if (eq correct false)}}<span class="no">{{t "common.wrong"}}</span>{{else}}<span class="muted">–</span>{{/if}}</td>
         </tr>
         {{/each}}
       </tbody>
@@ -49,24 +49,24 @@
 {{else}}
 {{#if questions.length}}
 <section class="board" aria-labelledby="board-title">
-  <h3 id="board-title">Đúng và sai theo từng câu</h3>
+  <h3 id="board-title">{{t "summary.by_question"}}</h3>
   <div class="table-wrap">
     <table class="tally-table">
-      <thead><tr><th>Câu</th><th>Tỉ lệ đúng / sai</th><th class="num">Đúng</th><th class="num">Sai</th><th class="num">Chưa trả lời</th></tr></thead>
+      <thead><tr><th>{{t "summary.question"}}</th><th>{{t "summary.rate"}}</th><th class="num">{{t "common.correct"}}</th><th class="num">{{t "common.wrong"}}</th><th class="num">{{t "common.unanswered"}}</th></tr></thead>
       <tbody>
         {{#each questions}}
         <tr>
-          <td><span class="muted">Câu {{number}}</span><br>{{text}}</td>
+          <td><span class="muted">{{t "common.question_n" n=number}}</span><div dir="auto">{{text}}</div></td>
           {{#if hasKey}}
           <td>
             {{#if answered}}
-            <svg class="split" aria-hidden="true"><title>Đúng {{correct}}/{{answered}} ({{correctPercent}}%), sai {{wrong}}/{{answered}} ({{wrongPercent}}%)</title><rect class="split-ok" width="{{correctPercent}}%" height="100%"/><rect class="split-no" x="{{correctPercent}}%" width="{{wrongPercent}}%" height="100%"/></svg>
-            <span class="split-label">{{correctPercent}}% đúng, {{wrongPercent}}% sai</span>
-            {{else}}<span class="muted">Chưa có câu trả lời</span>{{/if}}
+            <svg class="split" aria-hidden="true"><rect class="split-ok" width="{{correctPercent}}%" height="100%"/><rect class="split-no" x="{{correctPercent}}%" width="{{wrongPercent}}%" height="100%"/></svg>
+            <span class="split-label">{{t "summary.split" correct=correctPercent wrong=wrongPercent}}</span>
+            {{else}}<span class="muted">{{t "summary.no_answers"}}</span>{{/if}}
           </td>
           <td class="num">{{correct}}</td><td class="num">{{wrong}}</td>
           {{else}}
-          <td class="muted">Không chấm điểm, {{answered}} câu trả lời</td>
+          <td class="muted">{{t "summary.not_graded_n" n=answered}}</td>
           <td class="num muted">–</td><td class="num muted">–</td>
           {{/if}}
           <td class="num">{{unanswered}}</td>
@@ -79,15 +79,15 @@
 {{/if}}
 
 <section class="board" aria-labelledby="people-title">
-  <h3 id="people-title">Người tham gia</h3>
+  <h3 id="people-title">{{t "summary.participants"}}</h3>
   {{#if people.length}}
   <div class="table-wrap tall">
     <table>
-      <thead><tr><th>Họ tên</th><th>Chức vụ</th>{{#if graded}}<th class="num">Đúng</th><th class="num">Sai</th>{{/if}}<th class="num">Chưa trả lời</th></tr></thead>
+      <thead><tr><th>{{t "common.name"}}</th><th>{{t "common.role"}}</th>{{#if graded}}<th class="num">{{t "common.correct"}}</th><th class="num">{{t "common.wrong"}}</th>{{/if}}<th class="num">{{t "common.unanswered"}}</th></tr></thead>
       <tbody>
         {{#each people}}
         <tr>
-          <td><a href="/admin/rooms/{{../room.id}}?participant={{id}}">{{name}}</a></td><td>{{role}}</td>
+          <td><a href="/admin/rooms/{{../room.id}}?participant={{id}}"><bdi>{{name}}</bdi></a></td><td><bdi>{{role}}</bdi></td>
           {{#if ../graded}}<td class="num">{{correct}}</td><td class="num">{{wrong}}</td>{{/if}}<td class="num">{{unanswered}}</td>
         </tr>
         {{/each}}
@@ -95,18 +95,18 @@
     </table>
   </div>
   {{else if participants.length}}
-  {{#unless identified}}<p class="muted">Phòng ẩn danh không lưu ai trả lời gì, nên không xem được kết quả của từng người.</p>{{/unless}}
+  {{#unless identified}}<p class="muted">{{t "summary.anonymous"}}</p>{{/unless}}
   {{> people people=participants}}
   {{else}}
-  <p class="empty">Không có ai tham gia phòng này.</p>
+  <p class="empty">{{t "summary.nobody"}}</p>
   {{/if}}
 </section>
 {{/if}}
 
 {{#each results}}
 <section class="report">
-  <p class="count">Câu {{inc @index}}</p>
-  <h3>{{question.text}}</h3>
+  <p class="count">{{t "common.question_n" n=(inc @index)}}</p>
+  <h3 dir="auto">{{question.text}}</h3>
   {{> result this}}
 </section>
 {{/each}}

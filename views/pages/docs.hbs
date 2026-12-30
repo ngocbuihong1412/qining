@@ -1,0 +1,48 @@
+<div class="docs">
+  <header class="topbar docs-bar">
+    <a class="brand" href="/docs">Qining <span>{{t "docs.title"}}</span></a>
+    <form action="/docs" method="get" role="search">
+      <input type="search" name="q" value="{{q}}" maxlength="100" placeholder="{{t "docs.search"}}" aria-label="{{t "docs.search"}}">
+    </form>
+    <a href="/admin">{{t "docs.open_app"}}</a>
+  </header>
+  <aside class="docs-menu">
+    <details open data-menu>
+      <summary>{{t "docs.menu"}}</summary>
+      <nav aria-label="{{t "docs.menu"}}">
+        {{#each menu}}
+        <section>
+          {{#if title}}<h2>{{title}}</h2>{{/if}}
+          <ul>{{#each pages}}<li><a href="{{url}}"{{#if current}} aria-current="page"{{/if}}>{{title}}</a></li>{{/each}}</ul>
+        </section>
+        {{/each}}
+      </nav>
+      {{> languages}}
+    </details>
+  </aside>
+  <main class="docs-main">
+    {{#if q}}
+    <h1>{{t "docs.results" q=q}}</h1>
+    {{#if found.length}}
+    <ul class="docs-found">
+      {{#each found}}<li><a href="{{url}}"><strong>{{title}}</strong><span class="muted" dir="auto">{{excerpt}}</span></a></li>{{/each}}
+    </ul>
+    {{else}}<p class="empty">{{t "docs.no_results"}}</p>{{/if}}
+    {{else}}
+    {{#if page.fallback}}<p class="docs-note">{{t "docs.fallback"}}</p>{{/if}}
+    <article class="markdown"{{#if content}} lang="{{content.lang}}" dir="{{content.dir}}"{{/if}}>{{{page.html}}}</article>
+    <nav class="docs-pager">
+      {{#if previous}}<a href="{{previous.url}}" rel="prev"><small>{{t "docs.previous"}}</small>{{previous.title}}</a>{{/if}}
+      {{#if next}}<a class="next" href="{{next.url}}" rel="next"><small>{{t "docs.next"}}</small>{{next.title}}</a>{{/if}}
+    </nav>
+    {{/if}}
+  </main>
+  {{#if page.headings.length}}
+  <aside class="docs-toc">
+    <nav aria-label="{{t "docs.on_page"}}">
+      <h2>{{t "docs.on_page"}}</h2>
+      <ul>{{#each page.headings}}<li{{#if sub}} class="sub"{{/if}}><a href="#{{id}}">{{text}}</a></li>{{/each}}</ul>
+    </nav>
+  </aside>
+  {{/if}}
+</div>

@@ -2,10 +2,10 @@
   {{> question-head text=result.question.text}}
   {{> result result roster=true}}
   <div class="controls">
-    <button type="button" class="primary big" data-action="advance" data-version="{{room.version}}">{{#if isLast}}Xem tổng kết{{else}}Câu tiếp theo{{/if}}</button>
-    {{#unless isLast}}<button type="button" class="link danger" data-action="end">Kết thúc phòng</button>{{/unless}}
+    <button type="button" class="primary big" data-action="advance" data-version="{{room.version}}">{{#if isLast}}{{t "host.summary"}}{{else}}{{t "host.next"}}{{/if}}</button>
+    {{#unless isLast}}<button type="button" class="link danger" data-action="end">{{t "host.end"}}</button>{{/unless}}
   </div>
 </div>
 {{#if identified}}
-<section class="roster" data-roster="{{room.version}}" aria-label="Câu trả lời của từng người" tabindex="0">{{> roster result}}</section>
+<section class="roster" data-roster="{{room.version}}" aria-label="{{t "host.roster"}}" tabindex="0">{{> roster result}}</section>
 {{/if}}
