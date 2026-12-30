@@ -1,6 +1,5 @@
 import { Hono } from 'hono'
 import { createMiddleware } from 'hono/factory'
-import QRCode from 'qrcode'
 import { renderPage } from '../views.js'
 import { currentUser, joinUrl, origin, type Env, type Services } from './context.js'
 
@@ -79,15 +78,13 @@ export function pageRoutes({ config, auth, quizzes, rooms, live }: Services) {
 
   pages.get('/admin/rooms/:id', async (c) => {
     const room = await rooms.owned(c.var.user.id, c.req.param('id'))
-    const url = joinUrl(c, config, room.code)
     return c.html(
       renderPage('host', {
         title: room.title,
         user: c.var.user,
         room,
         ended: room.status === 'ended',
-        joinUrl: url,
-        qr: await QRCode.toDataURL(url, { margin: 1, width: 480, color: { dark: '#102a4c' } }),
+        joinUrl: joinUrl(c, config, room.code),
         state: await live.hostHtml(room),
         script: 'host',
       }),

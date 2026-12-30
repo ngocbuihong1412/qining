@@ -1,9 +1,8 @@
+import { Database } from 'bun:sqlite'
+import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterAll, beforeAll, expect, test } from 'vitest'
-import SQLite from 'better-sqlite3'
-import { WebSocket } from 'ws'
 import { loadConfig } from '../src/config.js'
 import { start } from '../src/server.js'
 
@@ -87,11 +86,11 @@ function socket(path: string, headers: Record<string, string> = {}, hello?: obje
   const ws = new WebSocket(base.replace('http', 'ws') + path, { headers })
   const messages: any[] = []
   const waiting: (() => void)[] = []
-  ws.on('open', () => hello && ws.send(JSON.stringify(hello)))
-  ws.on('message', (d) => {
-    messages.push(JSON.parse(String(d)))
+  ws.onopen = () => hello && ws.send(JSON.stringify(hello))
+  ws.onmessage = (e) => {
+    messages.push(JSON.parse(String(e.data)))
     waiting.forEach((w) => w())
-  })
+  }
   return {
     ws,
     messages,
@@ -193,7 +192,7 @@ test('ẩn danh: trọn một lượt chơi, mỗi câu một lần, không lưu
   const { results } = (await asHost('GET', `/api/rooms/${room.id}/results`)).data
   expect(results.map((r: any) => [r.answered, r.correct, r.people])).toEqual([[2, 1, null], [2, 1, null], [1, 0, null]])
 
-  const raw = new SQLite(databasePath, { readonly: true })
+  const raw = new Database(databasePath, { readonly: true })
   const rows = raw.prepare('select * from answers where room_id = ?').all(room.id) as any[]
   raw.close()
   expect(rows).toHaveLength(5)
@@ -271,15 +270,61 @@ test('websocket: chủ phòng thấy người vào, nội dung được escape, 
   await asHost('DELETE', `/api/rooms/${room.id}`)
   await host.until((m) => m.type === 'gone')
 
-  const evil = new WebSocket(`${base.replace('http', 'ws')}/ws/host/${room.id}`, {
-    headers: { cookie, origin: 'https://evil.example' },
-  })
-  const refused = await new Promise<string>((r) => evil.on('error', (e) => r(e.message)))
-  expect(refused).toMatch(/403/)
-
   const other = await openRoom()
+  const headers = { cookie, origin: 'https://evil.example' }
+  expect((await fetch(`${base}/ws/host/${other.id}`, { headers })).status).toBe(403)
+  const evil = socket(`/ws/host/${other.id}`, headers)
+  const opened = await new Promise<boolean>((r) => {
+    evil.ws.addEventListener('open', () => r(true))
+    evil.ws.addEventListener('close', () => r(false))
+  })
+  expect(opened).toBe(false)
+
   const stranger = socket(`/ws/play/${other.code}`, {}, { type: 'hello', token: 'sai' })
-  expect(await new Promise((r) => stranger.ws.on('close', r))).toBe(4401)
+  expect(await new Promise<number>((r) => stranger.ws.addEventListener('close', (e) => r(e.code)))).toBe(4401)
+})
+
+test('rõ ràng: chủ phòng thấy đúng sai ngay khi câu còn mở, ẩn danh thì không', async () => {
+  const room = await openRoom({ tracking: 'identified' })
+  const [an, binh] = [await join_(room.code, 'An'), await join_(room.code, 'Bình')]
+  await advance(room)
+  const host = socket(`/ws/host/${room.id}`, { cookie, origin: base })
+  const first = await host.until((m) => m.type === 'state')
+  expect(first.html).toContain('data-roster')
+  expect(first.html.match(/Chưa trả lời/g)).toHaveLength(2)
+
+  const questionId = (await state(room.code, an)).question.id
+  await answer(room.code, an, { questionId, choices: ['B'] })
+  const live = await host.until((m) => m.roster?.includes('Đúng'))
+  expect(live.version).toBe(first.version)
+  expect(live.roster).toContain('Chưa trả lời')
+  await answer(room.code, binh, { questionId, choices: ['A'] })
+  await host.until((m) => m.roster?.includes('Sai'))
+  host.ws.close()
+  // Người tham gia vẫn không nhận được đáp án hay tên người khác khi câu còn mở.
+  const player = socket(`/ws/play/${room.code}`, {}, { type: 'hello', token: an })
+  const seen = await player.until((m) => m.type === 'state')
+  expect(seen.html).not.toMatch(/Bình|Đáp án đúng|Bạn trả lời đúng/)
+  player.ws.close()
+
+  const anonymous = await openRoom()
+  await join_(anonymous.code, 'An')
+  await advance(anonymous)
+  const hidden = socket(`/ws/host/${anonymous.id}`, { cookie, origin: base })
+  expect((await hidden.until((m) => m.type === 'state')).html).not.toContain('data-roster')
+  expect((await hidden.until((m) => m.type === 'presence')).roster).toBeNull()
+  hidden.ws.close()
+})
+
+test('websocket: người rời phòng không còn được tính là đang có mặt', async () => {
+  const room = await openRoom()
+  const host = socket(`/ws/host/${room.id}`, { cookie, origin: base })
+  const player = socket(`/ws/play/${room.code}`, {}, { type: 'hello', token: await join_(room.code, 'An') })
+  await host.until((m) => m.type === 'presence' && m.online === 1)
+  host.messages.length = 0
+  player.ws.close()
+  await host.until((m) => m.type === 'presence' && m.online === 0)
+  host.ws.close()
 })
 
 test('khoá API dùng được thay cookie, khoá cũ hết hiệu lực khi tạo khoá mới', async () => {
@@ -302,6 +347,9 @@ test('máy chủ khởi động lại thì đồng hồ vẫn chạy tiếp', as
   await s.services.rooms.advance(room.id, 0)
   await s.stop()
   s = await start({ ...config, databasePath: path })
-  await expect.poll(async () => (await s.services.rooms.byId(room.id)).status, { timeout: 4000 }).toBe('ended')
+  const deadline = Date.now() + 4000
+  const status = async () => (await s.services.rooms.byId(room.id)).status
+  while ((await status()) !== 'ended' && Date.now() < deadline) await Bun.sleep(50)
+  expect(await status()).toBe('ended')
   await s.stop()
 })

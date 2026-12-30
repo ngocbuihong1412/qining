@@ -135,11 +135,9 @@ progress::-moz-progress-bar { background: var(--fill, var(--clock)); }
 .stage-head h1 { font-size: 1.1rem; }
 .stage-head .muted { overflow-wrap: anywhere; }
 .connection { color: var(--no); font-weight: 600; }
-.host-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2.5rem; align-items: start; padding-block: 1.5rem 4rem; }
-.host-grid:has(.final) { grid-template-columns: minmax(0, 1fr); }
-.invite { display: grid; gap: .5rem; justify-items: center; padding: 1rem; background: var(--paper); border-radius: 14px; border: 1px solid var(--line); }
-.invite img { width: 200px; height: 200px; }
-.room-code { font-size: 1.9rem; font-weight: 800; letter-spacing: .14em; margin-right: -.14em; }
+.host #state { padding-block: 1.25rem 2rem; }
+.invite { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; }
+.room-code { font-size: 1.35rem; font-weight: 800; letter-spacing: .14em; }
 #state { display: grid; gap: 1rem; min-width: 0; }
 .count { font-weight: 600; color: var(--muted); }
 .question { font-size: clamp(1.5rem, 3.6vw, 2.6rem); overflow-wrap: anywhere; outline: 0; }
@@ -164,8 +162,8 @@ progress::-moz-progress-bar { background: var(--fill, var(--clock)); }
 .texts li { break-inside: avoid; margin-bottom: .75rem; padding: .75rem 1rem; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); overflow-wrap: anywhere; white-space: pre-wrap; }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: .5rem; }
 /* Danh sách dài thì nút điều khiển vẫn nằm trong tầm tay */
-.host-grid .controls:not(.final) { position: sticky; bottom: 0; padding-block: .75rem; background: var(--ground); }
-.stage:has(.final) :is(.invite, .stage-head .muted) { display: none; }
+.host .controls:not(.final) { position: sticky; bottom: 0; padding-block: .75rem; background: var(--ground); }
+.stage:has(.final) .invite { display: none; }
 .people { display: flex; flex-wrap: wrap; gap: .5rem; }
 .people li { padding: .4rem .8rem; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; }
 .table-wrap { overflow-x: auto; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); }
@@ -176,6 +174,22 @@ tbody tr { border-top: 1px solid var(--line); }
 .ok { color: var(--ok); font-weight: 600; }
 .no { color: var(--no); font-weight: 600; }
 .report { display: grid; gap: .75rem; padding-top: 1.5rem; margin-top: .75rem; border-top: 1.5px solid var(--line); }
+
+/* Câu hỏi và bảng theo dõi nằm cạnh nhau, mỗi bên tự cuộn trong chiều cao màn hình */
+.panel { display: grid; gap: 1rem; align-content: start; min-width: 0; }
+.roster { overflow: auto; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); }
+.roster thead th { position: sticky; top: 0; background: var(--paper); box-shadow: 0 1px var(--line); }
+.roster :is(th, td) { padding-inline: .75rem; }
+.roster .empty { border: 0; }
+@media (min-width: 801px) {
+  body:has(.roster) { height: 100dvh; display: flex; flex-direction: column; }
+  .stage:has(.roster) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .stage:has(.roster) > *:not(.clock) { width: min(1600px, 100%); }
+  .stage:has(.roster) > .clock { flex: none; }
+  .host #state:has(.roster) { flex: 1; min-height: 0; grid-template: minmax(0, 1fr) / minmax(0, 1.2fr) minmax(0, 1fr); gap: 1.5rem; padding-bottom: 1.25rem; }
+  .stage:has(.roster) .panel { overflow-y: auto; }
+  .stage:has(.roster) .question { font-size: clamp(1.4rem, 2.4vw, 2.4rem); }
+}
 
 /* Kênh tham gia: một cột, ưu tiên điện thoại */
 .play > *:not(.clock) { max-width: 640px; }
@@ -193,8 +207,7 @@ tbody tr { border-top: 1px solid var(--line); }
 .score strong { font-size: 2.5rem; font-weight: 800; }
 
 @media (max-width: 800px) {
-  .host-grid { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
-  .invite img { width: 150px; height: 150px; }
+  .roster { max-height: 70dvh; }
 }
 @media (max-width: 480px) {
   .topbar nav { gap: 0 .9rem; font-size: .9rem; }

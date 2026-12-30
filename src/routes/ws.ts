@@ -1,4 +1,4 @@
-import { upgradeWebSocket } from '@hono/node-server'
+import { upgradeWebSocket } from '@hono/bun'
 import { Hono } from 'hono'
 import type { WSContext } from 'hono/ws'
 import { AppError } from '../errors.js'
@@ -22,9 +22,14 @@ export function wsRoutes({ config, auth, rooms, live }: Services) {
       const user = await currentUser(c, auth)
       if (!user) throw new AppError(401, 'Bạn cần đăng nhập.')
       const room = await rooms.owned(user.id, c.req.param('id')!)
+      // Adapter Bun tạo WSContext mới cho mỗi sự kiện, nên phải giữ lại đúng cái đã đăng ký để gỡ ra.
+      let joined: WSContext | undefined
       return {
-        onOpen: (_e, socket) => void live.addHost(socket, room).catch(() => socket.close(1011)),
-        onClose: (_e, socket) => live.drop(socket, room.id),
+        onOpen: (_e, socket) => {
+          joined = socket
+          void live.addHost(socket, room).catch(() => socket.close(1011))
+        },
+        onClose: () => joined && live.drop(joined, room.id),
       }
     }),
   )
@@ -36,12 +41,15 @@ export function wsRoutes({ config, auth, rooms, live }: Services) {
       const room = await rooms.byCode(c.req.param('code')!)
       let greeted = false
       let closed = false
+      let joined: WSContext | undefined
       let timer: NodeJS.Timeout
       const hello = async (socket: WSContext, data: unknown) => {
         const token = parseHello(data)
         const participant = token && (await rooms.participantByToken(room.id, token))
         if (!participant) return socket.close(4401, 'unknown participant')
-        if (!closed) await live.addPlayer(socket, room, { participant, token })
+        if (closed) return
+        joined = socket
+        await live.addPlayer(socket, room, { participant, token })
       }
       return {
         onOpen: (_e, socket) => {
@@ -53,10 +61,10 @@ export function wsRoutes({ config, auth, rooms, live }: Services) {
           clearTimeout(timer)
           void hello(socket, e.data).catch(() => socket.close(1011))
         },
-        onClose: (_e, socket) => {
+        onClose: () => {
           closed = true
           clearTimeout(timer)
-          live.drop(socket, room.id)
+          if (joined) live.drop(joined, room.id)
         },
       }
     }),

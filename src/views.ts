@@ -2,7 +2,6 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import Handlebars from 'handlebars'
 
-// src/ và dist/ đều nằm ngay dưới thư mục gốc, nên đường dẫn này đúng cho cả hai.
 export const ROOT = join(import.meta.dirname, '..')
 const VIEWS = join(ROOT, 'views')
 

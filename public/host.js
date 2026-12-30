@@ -18,6 +18,9 @@ if (!('ended' in host.dataset)) {
       setText('[data-answered]', message.answered)
       const people = document.getElementById('people')
       if (people && message.people !== null) people.innerHTML = message.people
+      // Chỉ thay phần ruột để giữ vị trí cuộn. Bỏ qua bảng của câu trước nếu tin tới muộn.
+      const roster = host.querySelector(`[data-roster="${message.version}"]`)
+      if (roster && message.roster !== null) roster.innerHTML = message.roster
     },
   })
 }
