@@ -1,37 +1,65 @@
 <main class="page">
   <div class="page-head">
-    <h1>Bộ câu hỏi</h1>
-    <a class="button primary" href="/admin/quizzes/new">Tạo bộ câu hỏi</a>
+    <h1>{{t "dashboard.title"}}</h1>
+    <div class="actions">
+      <button type="button" class="secondary" data-import>{{t "import.button"}}</button>
+      <a class="button primary" href="/admin/quizzes/new">{{t "dashboard.new"}}</a>
+    </div>
   </div>
   {{#if quizzes.length}}
   <ul class="rows">
     {{#each quizzes}}
     <li>
       <a class="row-main" href="/admin/quizzes/{{id}}">
-        <strong>{{title}}</strong>
-        <span class="muted">{{questionCount}} câu, sửa {{time updatedAt}}</span>
+        <strong dir="auto">{{title}}</strong>
+        <span class="muted">{{t "dashboard.quiz_meta" n=questionCount}} {{time updatedAt}}</span>
       </a>
-      <button type="button" class="link danger" data-delete="/api/quizzes/{{id}}" data-title="Xoá bộ câu hỏi?" data-confirm="“{{title}}” sẽ bị xoá và không khôi phục được. Kết quả các phòng đã mở vẫn được giữ lại.">Xoá</button>
+      <button type="button" class="link danger" data-delete="/api/quizzes/{{id}}" data-title="{{t "dashboard.delete_quiz"}}" data-confirm="{{t "dashboard.delete_quiz_text" title=title}}">{{t "common.delete"}}</button>
     </li>
     {{/each}}
   </ul>
   {{else}}
-  <p class="empty">Bạn chưa có bộ câu hỏi nào. Tạo một bộ, mở phòng, rồi gửi link cho mọi người.</p>
+  <p class="empty">{{t "dashboard.empty"}}</p>
   {{/if}}
 
   {{#if rooms.length}}
-  <h2>Các phòng đã mở</h2>
+  <h2>{{t "dashboard.rooms"}}</h2>
   <ul class="rows">
     {{#each rooms}}
     <li>
       <a class="row-main" href="/admin/rooms/{{id}}">
-        <strong>{{title}}</strong>
-        <span class="muted">Mã {{code}}, {{participantCount}} người, {{#if (eq tracking "identified")}}rõ ràng{{else}}ẩn danh{{/if}}, mở {{time createdAt}}</span>
+        <strong dir="auto">{{title}}</strong>
+        <span class="muted">{{t "dashboard.room_meta" code=code n=participantCount max=maxParticipants tracking=trackingLabel}} {{time createdAt}}</span>
       </a>
-      {{#if ended}}<span class="tag">Đã kết thúc</span>{{else if waiting}}<span class="tag wait">Đang chờ</span>{{else}}<span class="tag live">Đang diễn ra</span>{{/if}}
-      <button type="button" class="link danger" data-delete="/api/rooms/{{id}}" data-title="Xoá phòng {{code}}?" data-confirm="Phòng “{{title}}” cùng toàn bộ câu trả lời và kết quả sẽ bị xoá, không khôi phục được.">Xoá</button>
+      {{#if ended}}<span class="tag">{{t "dashboard.ended"}}</span>{{else if waiting}}<span class="tag wait">{{t "dashboard.waiting"}}</span>{{else}}<span class="tag live">{{t "dashboard.live"}}</span>{{/if}}
+      <button type="button" class="link danger" data-delete="/api/rooms/{{id}}" data-title="{{t "dashboard.delete_room" code=code}}" data-confirm="{{t "dashboard.delete_room_text" title=title}}">{{t "common.delete"}}</button>
     </li>
     {{/each}}
   </ul>
   {{/if}}
 </main>
+
+<dialog id="import-dialog" aria-labelledby="import-title">
+  <form class="stack">
+    <h2 id="import-title">{{t "import.title"}}</h2>
+    <div class="stack" data-import-form>
+      <ol class="steps">
+        <li>
+          <p>{{t "import.step_template"}}</p>
+          <a class="button secondary" href="{{templateUrl}}" download>{{t "import.download"}}</a>
+        </li>
+        <li>
+          <p id="import-hint">{{t "import.step_upload"}}</p>
+          <input type="file" name="file" required accept=".xlsx" aria-label="{{t "import.file"}}" aria-describedby="import-hint">
+        </li>
+      </ol>
+      <div class="error" role="alert"><p data-error hidden></p><ul class="problems" data-problems dir="auto"></ul></div>
+      <div class="actions"><button type="button" class="secondary" data-close>{{t "common.cancel"}}</button><button class="primary">{{t "import.submit"}}</button></div>
+    </div>
+    <div class="stack" data-import-done hidden>
+      <p role="status">{{t "import.done"}}</p>
+      <ul class="rows" data-created></ul>
+      <div class="actions"><button type="button" class="primary" data-reload>{{t "import.view"}}</button></div>
+    </div>
+  </form>
+</dialog>

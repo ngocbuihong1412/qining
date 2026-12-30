@@ -3,9 +3,11 @@ import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { Kysely, SqliteDialect, sql, type SqliteDatabase } from 'kysely'
 import { Migrator, type Migration } from 'kysely/migration'
+import type { Lang } from './i18n.js'
 
 export type QuestionType = 'single' | 'multiple' | 'open'
 export type Tracking = 'anonymous' | 'identified'
+export type Theme = 'system' | 'light' | 'dark'
 export type RoomStatus = 'lobby' | 'question' | 'reveal' | 'ended'
 
 export interface Option {
@@ -30,6 +32,10 @@ export interface Schema {
     password_hash: string
     api_key_hash: string | null
     created_at: number
+    theme: Theme
+    language: Lang
+    /** Số người tối đa điền sẵn khi mở phòng. */
+    max_participants: number
   }
   logins: { token_hash: string; user_id: string; expires_at: number }
   quizzes: {
@@ -62,6 +68,9 @@ export interface Schema {
     seconds: number
     /** 1: hiện đáp án và thống kê sau mỗi câu. 0: đóng câu là sang thẳng câu kế tiếp. */
     show_answers: number
+    max_participants: number
+    /** Ngôn ngữ của người mở phòng, dùng cho người tham gia chưa tự chọn. */
+    language: Lang
     status: RoomStatus
     current_index: number
     /** Tăng mỗi lần chuyển trạng thái, để hai lệnh chuyển câu trùng nhau không nhảy cóc. */
@@ -144,6 +153,20 @@ const migrations: Record<string, Migration> = {
     async up(db: Kysely<unknown>) {
       // Mặc định 1 để các phòng đã mở trước đó giữ nguyên cách chạy cũ.
       await sql`alter table rooms add column show_answers integer not null default 1`.execute(db)
+    },
+  },
+  '003_settings': {
+    async up(db: Kysely<unknown>) {
+      // Dữ liệu có từ trước giữ nguyên cách chạy cũ: giao diện tiếng Việt, phòng nhận tối đa 1000 người.
+      // Tài khoản và phòng tạo sau này luôn ghi rõ các giá trị này.
+      const statements = [
+        sql`alter table users add column theme text not null default 'system'`,
+        sql`alter table users add column language text not null default 'vi'`,
+        sql`alter table users add column max_participants integer not null default 50`,
+        sql`alter table rooms add column max_participants integer not null default 1000`,
+        sql`alter table rooms add column language text not null default 'vi'`,
+      ]
+      for (const s of statements) await s.execute(db)
     },
   },
 }

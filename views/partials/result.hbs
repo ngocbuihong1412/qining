@@ -1,19 +1,19 @@
 {{#if live}}
-{{#if hasKey}}<p class="summary"><span class="ok">{{correct}} đúng</span>, <span class="no">{{wrong}} sai</span></p>{{/if}}
+{{#if hasKey}}<p class="summary"><span class="ok">{{t "common.n_correct" n=correct}}</span> · <span class="no">{{t "common.n_wrong" n=wrong}}</span></p>{{/if}}
 {{else}}
-<p class="summary">{{answered}} người trả lời{{#if hasKey}}, {{correct}} người đúng, {{wrong}} người sai{{/if}}</p>
+<p class="summary">{{t "result.answered" n=answered}}{{#if hasKey}} · {{t "common.n_correct" n=correct}} · {{t "common.n_wrong" n=wrong}}{{/if}}</p>
 {{/if}}
 {{#if isOpen}}
-  {{#if question.sampleAnswer}}<p class="sample"><b>Đáp án gợi ý</b> {{question.sampleAnswer}}</p>{{/if}}
-  {{#unless people}}{{#if texts.length}}<ul class="texts">{{#each texts}}<li>{{this}}</li>{{/each}}</ul>{{/if}}{{/unless}}
+  {{#if question.sampleAnswer}}<p class="sample"><b>{{t "result.sample"}}</b> <span dir="auto">{{question.sampleAnswer}}</span></p>{{/if}}
+  {{#unless people}}{{#if texts.length}}<ul class="texts">{{#each texts}}<li dir="auto">{{this}}</li>{{/each}}</ul>{{/if}}{{/unless}}
 {{else}}
 <ul class="options result">
   {{#each options}}
   <li class="{{#if correct}}correct{{/if}} {{#if mine}}mine{{/if}}">
     <progress max="100" value="{{percent}}" aria-hidden="true"></progress>
     <span class="letter">{{id}}</span>
-    <span class="option-text">{{text}}{{#if correct}} <em>Đáp án đúng</em>{{/if}}{{#if mine}} <em>Bạn chọn</em>{{/if}}</span>
-    <span class="figure"><b>{{percent}}%</b> {{count}} lượt</span>
+    <span class="option-text"><bdi>{{text}}</bdi>{{#if correct}} <em>{{t "common.correct_answer"}}</em>{{/if}}{{#if mine}} <em>{{t "result.your_choice"}}</em>{{/if}}</span>
+    <span class="figure"><b>{{percent}}%</b> {{t "result.votes" n=count}}</span>
   </li>
   {{/each}}
 </ul>

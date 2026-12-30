@@ -1,10 +1,12 @@
 // @ts-check
+import { t } from './i18n.js'
+
 const state = document.getElementById('state')
 const clock = document.querySelector('[data-clock]')
 const connection = document.querySelector('[data-connection]')
 
 let frame
-function runClock({ remainingMs, totalMs, clockLabel }) {
+function runClock({ remainingMs, totalMs, phase }) {
   cancelAnimationFrame(frame)
   clock.hidden = remainingMs === null
   if (remainingMs === null) return
@@ -16,7 +18,7 @@ function runClock({ remainingMs, totalMs, clockLabel }) {
   const tick = () => {
     const left = Math.max(0, endsAt - performance.now())
     bar.value = left / total
-    const text = `${clockLabel} ${Math.ceil(left / 1000)} giây`
+    const text = t(phase === 'reveal' ? 'clock_reveal' : 'clock_question', { n: Math.ceil(left / 1000) })
     if (label.textContent !== text) label.textContent = text
     clock.classList.toggle('low', left <= 5000)
     if (left > 0) frame = requestAnimationFrame(tick)
@@ -45,7 +47,10 @@ export function connect(path, { hello, onMessage, onRejected } = {}) {
       if (message.type === 'gone') {
         stopped = true
         clock.hidden = true
-        state.innerHTML = '<p class="big-line">Phòng này đã bị xoá.</p>'
+        const text = document.createElement('p')
+        text.className = 'big-line'
+        text.textContent = t('room_deleted')
+        state.replaceChildren(text)
       } else if (message.type === 'state') {
         if (message.version < version) return
         // Cùng một trạng thái (ví dụ vừa nối lại): giữ nguyên để không mất câu đang trả lời dở.

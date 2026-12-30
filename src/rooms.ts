@@ -3,11 +3,11 @@ import type { Selectable } from 'kysely'
 import { newToken, sha256 } from './auth.js'
 import type { DB, Question, Schema } from './db.js'
 import { AppError, notFound } from './errors.js'
+import type { Lang } from './i18n.js'
 import type { AnswerInput, RoomInput } from './schemas.js'
 
 // Bỏ các ký tự dễ nhầm khi đọc to hoặc gõ lại: 0/O, 1/I/L.
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
-const MAX_PARTICIPANTS = 1000
 
 export interface Room extends Omit<Selectable<Schema['rooms']>, 'questions'> {
   questions: Question[]
@@ -79,9 +79,9 @@ export class RoomService {
   async create(
     userId: string,
     quiz: { id: string; title: string; questions: Question[] },
-    { showAnswers, ...input }: RoomInput,
+    { showAnswers, maxParticipants, ...input }: RoomInput & { maxParticipants: number; language: Lang },
   ) {
-    if (!quiz.questions.length) throw new AppError(422, 'Bộ câu hỏi chưa có câu nào. Hãy thêm ít nhất một câu.')
+    if (!quiz.questions.length) throw new AppError(422, 'error.quiz_empty')
     const id = randomUUID()
     const values = {
       id,
@@ -91,6 +91,7 @@ export class RoomService {
       questions: JSON.stringify(quiz.questions),
       ...input,
       show_answers: showAnswers ? 1 : 0,
+      max_participants: maxParticipants,
       status: 'lobby' as const,
       current_index: -1,
       version: 0,
@@ -119,6 +120,7 @@ export class RoomService {
         'title',
         'tracking',
         'status',
+        'max_participants as maxParticipants',
         'created_at as createdAt',
         eb
           .selectFrom('participants')
@@ -139,7 +141,7 @@ export class RoomService {
       .where('id', '=', id)
       .where('user_id', '=', userId)
       .executeTakeFirst()
-    if (!row) throw notFound('phòng')
+    if (!row) throw notFound('room')
     return toRoom(row)
   }
 
@@ -153,7 +155,7 @@ export class RoomService {
   /** Chuyển sang bước kế tiếp: chờ → câu hỏi (→ đáp án, nếu phòng có bật) → câu hỏi sau … → kết thúc. */
   async advance(id: string, version: number) {
     const room = await this.byId(id)
-    if (room.status === 'ended') throw new AppError(409, 'Phòng đã kết thúc.')
+    if (room.status === 'ended') throw new AppError(409, 'error.room_ended')
     const now = Date.now()
     const auto = room.advance === 'auto'
     if (room.status === 'question' && room.show_answers) {
@@ -173,7 +175,7 @@ export class RoomService {
 
   async end(id: string, version: number) {
     const room = await this.byId(id)
-    if (room.status === 'ended') throw new AppError(409, 'Phòng đã kết thúc.')
+    if (room.status === 'ended') throw new AppError(409, 'error.room_ended')
     return this.transition(room, version, { status: 'ended', phase_ends_at: null, ended_at: Date.now() })
   }
 
@@ -184,7 +186,7 @@ export class RoomService {
       .where('id', '=', room.id)
       .where('version', '=', version)
       .executeTakeFirst()
-    if (!result.numUpdatedRows) throw new AppError(409, 'Phòng vừa chuyển sang bước khác.')
+    if (!result.numUpdatedRows) throw new AppError(409, 'error.room_moved')
     const updated = await this.byId(room.id)
     this.schedule(updated)
     this.onChange(updated.id, updated)
@@ -227,25 +229,30 @@ export class RoomService {
 
   async byCode(code: string) {
     const row = await this.db.selectFrom('rooms').selectAll().where('code', '=', code.toUpperCase()).executeTakeFirst()
-    if (!row) throw notFound('phòng. Hãy kiểm tra lại mã')
+    if (!row) throw notFound('code')
     return toRoom(row)
   }
 
   async byId(id: string) {
     const row = await this.db.selectFrom('rooms').selectAll().where('id', '=', id).executeTakeFirst()
-    if (!row) throw notFound('phòng')
+    if (!row) throw notFound('room')
     return toRoom(row)
   }
 
   async join(room: Room, input: { name: string; role: string }) {
-    if (room.status === 'ended') throw new AppError(409, 'Phòng này đã kết thúc.')
-    if ((await this.participantCount(room.id)) >= MAX_PARTICIPANTS) throw new AppError(409, 'Phòng đã đủ người.')
+    if (room.status === 'ended') throw new AppError(409, 'error.room_ended')
     const token = newToken()
     const id = randomUUID()
-    await this.db
-      .insertInto('participants')
-      .values({ id, room_id: room.id, ...input, token_hash: sha256(token), joined_at: Date.now() })
-      .execute()
+    // Đếm và ghi trong cùng một giao dịch, để nhiều người vào cùng lúc không vượt giới hạn.
+    await this.db.transaction().execute(async (trx) => {
+      if ((await this.participantCount(room.id, trx)) >= room.max_participants) {
+        throw new AppError(409, 'error.room_full', { params: { max: room.max_participants } })
+      }
+      await trx
+        .insertInto('participants')
+        .values({ id, room_id: room.id, ...input, token_hash: sha256(token), joined_at: Date.now() })
+        .execute()
+    })
     this.onActivity(room.id, id)
     return { participantId: id, token }
   }
@@ -268,8 +275,8 @@ export class RoomService {
       .execute()
   }
 
-  async participantCount(roomId: string) {
-    const row = await this.db
+  async participantCount(roomId: string, db: DB = this.db) {
+    const row = await db
       .selectFrom('participants')
       .select((eb) => eb.fn.countAll<number>().as('n'))
       .where('room_id', '=', roomId)
@@ -293,20 +300,20 @@ export class RoomService {
   async answer(roomId: string, participant: Participant, token: string, input: AnswerInput) {
     await this.db.transaction().execute(async (trx) => {
       const row = await trx.selectFrom('rooms').selectAll().where('id', '=', roomId).executeTakeFirst()
-      if (!row) throw notFound('phòng')
+      if (!row) throw notFound('room')
       const room = toRoom(row)
       const question = room.questions[room.current_index]
       if (room.status !== 'question' || question?.id !== input.questionId) {
-        throw new AppError(409, 'Câu hỏi này đã đóng.')
+        throw new AppError(409, 'error.question_closed')
       }
       const choices = [...new Set(input.choices)]
       if (question.type === 'open') {
-        if (!input.text) throw new AppError(422, 'Hãy viết câu trả lời.')
+        if (!input.text) throw new AppError(422, 'error.write_answer')
       } else {
-        if (!choices.length) throw new AppError(422, 'Hãy chọn đáp án.')
-        if (question.type === 'single' && choices.length > 1) throw new AppError(422, 'Câu này chỉ chọn một đáp án.')
+        if (!choices.length) throw new AppError(422, 'error.choose')
+        if (question.type === 'single' && choices.length > 1) throw new AppError(422, 'error.choose_one')
         if (choices.some((id) => !question.options.some((o) => o.id === id))) {
-          throw new AppError(422, 'Đáp án không hợp lệ.')
+          throw new AppError(422, 'error.bad_option')
         }
       }
       const result = await trx
@@ -322,7 +329,7 @@ export class RoomService {
         })
         .onConflict((oc) => oc.column('voter_key').doNothing())
         .executeTakeFirst()
-      if (!result.numInsertedOrUpdatedRows) throw new AppError(409, 'Bạn đã trả lời câu này rồi.')
+      if (!result.numInsertedOrUpdatedRows) throw new AppError(409, 'error.already_answered')
     })
     this.onActivity(roomId, participant.id)
   }

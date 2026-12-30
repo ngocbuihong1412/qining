@@ -1,25 +1,25 @@
 <li class="question-edit" data-type="{{type}}">
-  <div class="question-bar">
-    <select aria-label="Hình thức trả lời" data-field="type">
-      <option value="single" {{#if (eq type "single")}}selected{{/if}}>Một đáp án</option>
-      <option value="multiple" {{#if (eq type "multiple")}}selected{{/if}}>Nhiều đáp án</option>
-      <option value="open" {{#if (eq type "open")}}selected{{/if}}>Câu hỏi mở</option>
+  <div class="question-bar" data-label="{{t "editor.question"}}">
+    <select aria-label="{{t "editor.type"}}" data-field="type">
+      <option value="single" {{#if (eq type "single")}}selected{{/if}}>{{t "editor.single"}}</option>
+      <option value="multiple" {{#if (eq type "multiple")}}selected{{/if}}>{{t "editor.multiple"}}</option>
+      <option value="open" {{#if (eq type "open")}}selected{{/if}}>{{t "editor.open"}}</option>
     </select>
     <span class="actions">
-      <button type="button" class="link" data-move="-1">Lên</button>
-      <button type="button" class="link" data-move="1">Xuống</button>
-      <button type="button" class="link danger" data-remove-question>Xoá câu</button>
+      <button type="button" class="link" data-move="-1">{{t "editor.up"}}</button>
+      <button type="button" class="link" data-move="1">{{t "editor.down"}}</button>
+      <button type="button" class="link danger" data-remove-question>{{t "editor.remove_question"}}</button>
     </span>
   </div>
-  <textarea data-field="text" rows="2" maxlength="500" aria-label="Nội dung câu hỏi" placeholder="Nội dung câu hỏi">{{text}}</textarea>
+  <textarea data-field="text" rows="2" maxlength="500" aria-label="{{t "editor.question_text"}}" placeholder="{{t "editor.question_text"}}" dir="auto">{{text}}</textarea>
   <div data-choices>
     <ul class="options-edit">{{#each options}}{{> option-editor}}{{/each}}</ul>
-    <button type="button" class="link" data-add-option>Thêm đáp án</button>
-    <p class="hint">Đánh dấu ô bên trái đáp án đúng. Không đánh dấu ô nào thì câu này là khảo sát, không chấm đúng sai.</p>
+    <button type="button" class="link" data-add-option>{{t "editor.add_option"}}</button>
+    <p class="hint">{{t "editor.option_hint"}}</p>
   </div>
   <div data-open>
-    <label>Đáp án gợi ý <span class="muted">(không bắt buộc, hiện cùng đáp án)</span>
-      <textarea data-field="sampleAnswer" rows="2" maxlength="1000">{{sampleAnswer}}</textarea>
+    <label>{{t "editor.sample"}} <span class="muted">{{t "editor.sample_hint"}}</span>
+      <textarea data-field="sampleAnswer" rows="2" maxlength="1000" dir="auto">{{sampleAnswer}}</textarea>
     </label>
   </div>
   <p class="error" data-error role="alert" hidden></p>

@@ -1,17 +1,17 @@
 <div class="panel">
   {{> question-head text=question.text}}
-  <p class="muted">{{typeLabel}}</p>
+  <p class="muted">{{t typeKey}}</p>
   <div class="live-result" data-live="{{room.version}}">{{> result result roster=true live=true}}</div>
-  <p class="tally"><strong data-answered>{{answered}}</strong> đã trả lời, <span data-online>{{online}}</span> đang trực tuyến</p>
+  <p class="tally">{{t "host.answered"}} <strong data-answered>{{answered}}</strong> · {{t "host.online"}} <span data-online>{{online}}</span></p>
   <div class="controls">
     {{#if showAnswers}}
-    <button type="button" class="primary big" data-action="advance" data-version="{{room.version}}">Đóng câu và hiện đáp án</button>
+    <button type="button" class="primary big" data-action="advance" data-version="{{room.version}}">{{t "host.reveal"}}</button>
     {{else unless isLast}}
-    <button type="button" class="primary big" data-action="advance" data-version="{{room.version}}">Câu tiếp theo</button>
+    <button type="button" class="primary big" data-action="advance" data-version="{{room.version}}">{{t "host.next"}}</button>
     {{/if}}
-    <button type="button" class="{{#if endsNext}}primary big{{else}}link danger{{/if}}" data-action="end">{{#if endsNext}}Kết thúc và xem tổng kết{{else}}Kết thúc phòng{{/if}}</button>
+    <button type="button" class="{{#if endsNext}}primary big{{else}}link danger{{/if}}" data-action="end">{{#if endsNext}}{{t "host.end_summary"}}{{else}}{{t "host.end"}}{{/if}}</button>
   </div>
 </div>
 {{#if identified}}
-<section class="roster" data-roster="{{room.version}}" aria-label="Câu trả lời của từng người" tabindex="0">{{> roster result}}</section>
+<section class="roster" data-roster="{{room.version}}" aria-label="{{t "host.roster"}}" tabindex="0">{{> roster result}}</section>
 {{/if}}

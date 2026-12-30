@@ -1,7 +1,7 @@
 {{> question-head text=result.question.text}}
 {{#if mine}}
-  {{#if (eq verdict true)}}<p class="verdict ok">Bạn trả lời đúng</p>{{else if (eq verdict false)}}<p class="verdict no">Bạn trả lời chưa đúng</p>{{/if}}
+  {{#if (eq verdict true)}}<p class="verdict ok">{{t "play.right"}}</p>{{else if (eq verdict false)}}<p class="verdict no">{{t "play.not_right"}}</p>{{/if}}
 {{else}}
-<p class="verdict">Bạn chưa trả lời câu này</p>
+<p class="verdict">{{t "play.missed"}}</p>
 {{/if}}
 {{> result result}}

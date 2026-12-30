@@ -1,9 +1,17 @@
 // @ts-check
 import { api, busy, notice, showError } from './api.js'
 import { confirmDialog } from './confirm.js'
+import { lang, t } from './i18n.js'
 
 for (const el of document.querySelectorAll('time')) {
-  el.textContent = new Date(el.dateTime).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })
+  el.textContent = new Date(el.dateTime).toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'short', numberingSystem: 'latn' })
+}
+
+// Thông báo để lại từ trước khi tải lại trang.
+const pending = sessionStorage.getItem('qining:notice')
+if (pending) {
+  sessionStorage.removeItem('qining:notice')
+  notice(t(pending))
 }
 
 document.querySelector('[data-logout]')?.addEventListener('click', async () => {
@@ -32,7 +40,7 @@ document.querySelector('[data-auth]')?.addEventListener('submit', (e) => {
 for (const button of document.querySelectorAll('[data-delete]')) {
   button.addEventListener('click', async () => {
     const { title, confirm: message } = button.dataset
-    if (!(await confirmDialog({ title, message, action: 'Xoá' }))) return
+    if (!(await confirmDialog({ title, message, action: t('delete') }))) return
     busy(button, async () => {
       try {
         await api('DELETE', button.dataset.delete)

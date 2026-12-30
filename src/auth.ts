@@ -1,7 +1,8 @@
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto'
-import type { DB } from './db.js'
+import type { DB, Schema } from './db.js'
 import { AppError } from './errors.js'
-import type { ProfileInput } from './schemas.js'
+import { DEFAULT_LANG, type Lang } from './i18n.js'
+import { DEFAULT_PARTICIPANTS, type ProfileInput, type Settings } from './schemas.js'
 
 const LOGIN_DAYS = 30
 const SCRYPT = { N: 2 ** 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }
@@ -10,7 +11,16 @@ export interface User {
   id: string
   name: string
   email: string
+  settings: Settings
 }
+
+const USER_COLUMNS = ['users.id', 'users.name', 'users.email', 'users.theme', 'users.language', 'users.max_participants'] as const
+const toUser = (row: Pick<Schema['users'], 'id' | 'name' | 'email' | 'theme' | 'language' | 'max_participants'>): User => ({
+  id: row.id,
+  name: row.name,
+  email: row.email,
+  settings: { theme: row.theme, language: row.language, maxParticipants: row.max_participants },
+})
 
 export const sha256 = (value: string) => createHash('sha256').update(value).digest('hex')
 export const newToken = () => randomBytes(32).toString('base64url')
@@ -36,7 +46,7 @@ const dummyHash = hashPassword(newToken())
 export class AuthService {
   constructor(private readonly db: DB) {}
 
-  async register(input: { name: string; email: string; password: string }): Promise<User> {
+  async register(input: { name: string; email: string; password: string }, language: Lang = DEFAULT_LANG): Promise<{ id: string; name: string; email: string }> {
     const user = { id: randomUUID(), name: input.name, email: input.email }
     const result = await this.db
       .insertInto('users')
@@ -45,17 +55,20 @@ export class AuthService {
         password_hash: await hashPassword(input.password),
         api_key_hash: null,
         created_at: Date.now(),
+        theme: 'system',
+        language,
+        max_participants: DEFAULT_PARTICIPANTS,
       })
       .onConflict((oc) => oc.column('email').doNothing())
       .executeTakeFirst()
-    if (!result.numInsertedOrUpdatedRows) throw new AppError(409, 'Email này đã có tài khoản. Hãy đăng nhập.', ['email'])
+    if (!result.numInsertedOrUpdatedRows) throw new AppError(409, 'error.email_taken', { path: ['email'] })
     return user
   }
 
-  async verify(email: string, password: string): Promise<User> {
+  async verify(email: string, password: string) {
     const row = await this.db.selectFrom('users').selectAll().where('email', '=', email).executeTakeFirst()
     const ok = await verifyPassword(password, row?.password_hash ?? (await dummyHash))
-    if (!row || !ok) throw new AppError(401, 'Email hoặc mật khẩu chưa đúng.')
+    if (!row || !ok) throw new AppError(401, 'error.bad_login')
     return { id: row.id, name: row.name, email: row.email }
   }
 
@@ -67,7 +80,7 @@ export class AuthService {
       .executeTakeFirstOrThrow()
   }
 
-  async updateProfile(user: User, input: ProfileInput): Promise<User> {
+  async updateProfile(user: User, input: ProfileInput) {
     if (input.email !== user.email) {
       // Email là tên đăng nhập, nên ai mượn được máy đang đăng nhập cũng không tự đổi được.
       await this.checkPassword(user.id, input.currentPassword)
@@ -79,9 +92,17 @@ export class AuthService {
       .execute()
       .catch((err) => {
         if (err?.code !== 'SQLITE_CONSTRAINT_UNIQUE') throw err
-        throw new AppError(409, 'Email này đã có tài khoản khác dùng.', ['email'])
+        throw new AppError(409, 'error.email_used', { path: ['email'] })
       })
     return { id: user.id, name: input.name, email: input.email }
+  }
+
+  async updateSettings(userId: string, { theme, language, maxParticipants }: Settings) {
+    await this.db
+      .updateTable('users')
+      .set({ theme, language, max_participants: maxParticipants })
+      .where('id', '=', userId)
+      .execute()
   }
 
   /** Đổi mật khẩu và đăng xuất mọi thiết bị, trừ phiên keepLogin. Gọi bằng khoá API thì không có phiên nào để giữ. */
@@ -105,7 +126,7 @@ export class AuthService {
       .where('id', '=', userId)
       .executeTakeFirstOrThrow()
     if (!(await verifyPassword(password, row.password_hash))) {
-      throw new AppError(403, 'Mật khẩu hiện tại chưa đúng.', ['currentPassword'])
+      throw new AppError(403, 'error.bad_password', { path: ['currentPassword'] })
     }
   }
 
@@ -124,22 +145,24 @@ export class AuthService {
     await this.db.deleteFrom('logins').where('token_hash', '=', sha256(token)).execute()
   }
 
-  userByLogin(token: string): Promise<User | undefined> {
-    return this.db
+  async userByLogin(token: string): Promise<User | undefined> {
+    const row = await this.db
       .selectFrom('logins')
       .innerJoin('users', 'users.id', 'logins.user_id')
-      .select(['users.id', 'users.name', 'users.email'])
+      .select(USER_COLUMNS)
       .where('token_hash', '=', sha256(token))
       .where('expires_at', '>', Date.now())
       .executeTakeFirst()
+    return row && toUser(row)
   }
 
-  userByApiKey(key: string): Promise<User | undefined> {
-    return this.db
+  async userByApiKey(key: string): Promise<User | undefined> {
+    const row = await this.db
       .selectFrom('users')
-      .select(['id', 'name', 'email'])
+      .select(USER_COLUMNS)
       .where('api_key_hash', '=', sha256(key))
       .executeTakeFirst()
+    return row && toUser(row)
   }
 
   /** Tạo khoá mới và vô hiệu khoá cũ. Khoá chỉ hiện một lần. */
@@ -160,7 +183,7 @@ export class RateLimiter {
     if (this.hits.size > 10_000) for (const [k, v] of this.hits) if (v.resetAt < now) this.hits.delete(k)
     const entry = this.hits.get(key)
     if (!entry || entry.resetAt < now) return void this.hits.set(key, { count: 1, resetAt: now + this.windowMs })
-    if (++entry.count > this.max) throw new AppError(429, 'Bạn thử quá nhiều lần. Hãy chờ ít phút rồi thử lại.')
+    if (++entry.count > this.max) throw new AppError(429, 'error.too_many')
   }
 
   clear(key: string) {

@@ -3,20 +3,21 @@
   <h1>{{title}}</h1>
   <form class="stack" data-auth="{{#if register}}register{{else}}login{{/if}}">
     {{#if register}}
-    <label for="name">Tên của bạn</label>
-    <input id="name" name="name" required maxlength="80" autocomplete="name">
+    <label for="name">{{t "auth.name"}}</label>
+    <input id="name" name="name" required maxlength="80" autocomplete="name" dir="auto">
     {{/if}}
-    <label for="email">Email</label>
+    <label for="email">{{t "common.email"}}</label>
     <input id="email" name="email" type="email" required autocomplete="email">
-    <label for="password">Mật khẩu</label>
+    <label for="password">{{t "auth.password"}}</label>
     <input id="password" name="password" type="password" required {{#if register}}minlength="8" autocomplete="new-password" aria-describedby="pw-hint"{{else}}autocomplete="current-password"{{/if}}>
-    {{#if register}}<p class="hint" id="pw-hint">Ít nhất 8 ký tự.</p>{{/if}}
+    {{#if register}}<p class="hint" id="pw-hint">{{t "auth.password_hint"}}</p>{{/if}}
     <p class="error" data-error role="alert" hidden></p>
     <button class="primary">{{title}}</button>
   </form>
   {{#if register}}
-  <p class="muted">Đã có tài khoản? <a href="/login">Đăng nhập</a></p>
+  <p class="muted">{{t "auth.have_account"}} <a href="/login">{{t "auth.login"}}</a></p>
   {{else}}
-  <p class="muted">Chưa có tài khoản? <a href="/register">Tạo tài khoản</a></p>
+  <p class="muted">{{t "auth.no_account"}} <a href="/register">{{t "auth.register"}}</a></p>
   {{/if}}
+  {{> languages}}
 </main>

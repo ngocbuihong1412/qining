@@ -1,6 +1,7 @@
 // @ts-check
 import './admin.js'
 import { api, busy, notice, showError } from './api.js'
+import { t } from './i18n.js'
 
 const profile = /** @type {HTMLFormElement} */ (document.getElementById('profile'))
 const password = /** @type {HTMLFormElement} */ (document.getElementById('password'))
@@ -27,7 +28,7 @@ profile.addEventListener('submit', (e) => {
       profile.elements.name.value = saved.name
       profile.elements.email.value = profile.elements.email.defaultValue = saved.email
       syncEmail()
-      notice('Đã lưu thông tin.')
+      notice(t('account_saved'))
     } catch (err) {
       showError(profile, err.message)
     }
@@ -41,7 +42,7 @@ password.addEventListener('submit', (e) => {
     try {
       await api('PUT', '/api/account/password', Object.fromEntries(new FormData(password)))
       password.reset()
-      notice('Đã đổi mật khẩu.')
+      notice(t('password_changed'))
     } catch (err) {
       showError(password, err.message)
     }

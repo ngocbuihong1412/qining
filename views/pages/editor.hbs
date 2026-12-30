@@ -1,23 +1,23 @@
 <main class="page">
   <form id="editor" data-quiz-id="{{quiz.id}}" novalidate>
     <div class="page-head sticky">
-      <a href="/admin">Quay lại</a>
+      <a href="/admin">{{t "common.back"}}</a>
       <div class="actions">
         <span class="muted" data-save-state role="status"></span>
-        <button class="secondary">Lưu</button>
-        <button type="button" class="primary" data-open-room>Mở phòng</button>
+        <button class="secondary">{{t "common.save"}}</button>
+        <button type="button" class="primary" data-open-room>{{t "editor.open_room"}}</button>
       </div>
     </div>
-    <label for="title">Tên bộ câu hỏi</label>
-    <input id="title" name="title" class="title-input" value="{{quiz.title}}" maxlength="150" placeholder="Ví dụ: Khởi động họp tuần">
-    <label for="description">Mô tả <span class="muted">(không bắt buộc)</span></label>
-    <input id="description" name="description" value="{{quiz.description}}" maxlength="500">
+    <label for="title">{{t "editor.title"}}</label>
+    <input id="title" name="title" class="title-input" value="{{quiz.title}}" maxlength="150" placeholder="{{t "editor.title_placeholder"}}" dir="auto">
+    <label for="description">{{t "editor.description"}} <span class="muted">{{t "common.optional"}}</span></label>
+    <input id="description" name="description" value="{{quiz.description}}" maxlength="500" dir="auto">
     <ol id="questions">{{#each quiz.questions}}{{> question-editor}}{{/each}}</ol>
     <div class="add-question">
-      <span>Thêm câu hỏi:</span>
-      <button type="button" class="secondary" data-add="single">Một đáp án</button>
-      <button type="button" class="secondary" data-add="multiple">Nhiều đáp án</button>
-      <button type="button" class="secondary" data-add="open">Câu hỏi mở</button>
+      <span>{{t "editor.add"}}</span>
+      <button type="button" class="secondary" data-add="single">{{t "editor.single"}}</button>
+      <button type="button" class="secondary" data-add="multiple">{{t "editor.multiple"}}</button>
+      <button type="button" class="secondary" data-add="open">{{t "editor.open"}}</button>
     </div>
   </form>
 </main>
@@ -27,24 +27,27 @@
 
 <dialog id="room-dialog" aria-labelledby="room-title">
   <form class="stack">
-    <h2 id="room-title">Mở phòng</h2>
+    <h2 id="room-title">{{t "editor.open_room"}}</h2>
     <fieldset>
-      <legend>Theo dõi câu trả lời</legend>
-      <label class="choice"><input type="radio" name="tracking" value="anonymous"><span><b>Ẩn danh</b><small>Bạn chỉ thấy đáp án và số đúng/sai, không biết ai trả lời gì.</small></span></label>
-      <label class="choice"><input type="radio" name="tracking" value="identified" checked><span><b>Rõ ràng</b><small>Bạn thấy ngay ai trả lời gì, đúng hay sai. Người tham gia được báo trước.</small></span></label>
+      <legend>{{t "room.tracking"}}</legend>
+      <label class="choice"><input type="radio" name="tracking" value="anonymous"><span><b>{{t "room.anonymous"}}</b><small>{{t "room.anonymous_hint"}}</small></span></label>
+      <label class="choice"><input type="radio" name="tracking" value="identified" checked><span><b>{{t "room.identified"}}</b><small>{{t "room.identified_hint"}}</small></span></label>
     </fieldset>
     <fieldset>
-      <legend>Chuyển câu</legend>
-      <label class="choice"><input type="radio" name="advance" value="manual" checked><span><b>Tôi tự điều khiển</b><small>Bạn quyết định khi nào đóng câu và sang câu mới.</small></span></label>
-      <label class="choice"><input type="radio" name="advance" value="auto"><span><b>Tự chuyển theo giờ</b><small>Hết giờ thì tự đóng câu và sang câu kế tiếp.</small></span></label>
-      <label class="seconds" hidden>Thời gian mỗi câu <input type="number" name="seconds" value="60" min="5" max="600" step="5" required> giây</label>
+      <legend>{{t "room.advance"}}</legend>
+      <label class="choice"><input type="radio" name="advance" value="manual" checked><span><b>{{t "room.manual"}}</b><small>{{t "room.manual_hint"}}</small></span></label>
+      <label class="choice"><input type="radio" name="advance" value="auto"><span><b>{{t "room.auto"}}</b><small>{{t "room.auto_hint"}}</small></span></label>
+      <label class="seconds" hidden>{{t "room.seconds"}} <input type="number" name="seconds" value="60" min="5" max="600" step="5" required> {{t "common.seconds"}}</label>
     </fieldset>
     <fieldset>
-      <legend>Đáp án</legend>
-      <label class="choice"><input type="checkbox" name="showAnswers"><span><b>Hiện đáp án sau mỗi câu</b><small>Nếu tắt, người tham gia chỉ xem đáp án và kết quả khi hết bộ câu hỏi.</small></span></label>
+      <legend>{{t "room.answers"}}</legend>
+      <label class="choice"><input type="checkbox" name="showAnswers"><span><b>{{t "room.show_answers"}}</b><small>{{t "room.show_answers_hint"}}</small></span></label>
     </fieldset>
-    <p class="hint">Các lựa chọn này không đổi được sau khi mở phòng.</p>
+    <label for="room-limit">{{t "room.limit"}}</label>
+    <input class="number" id="room-limit" name="maxParticipants" type="number" value="{{roomLimit}}" min="1" max="{{maxParticipants}}" required aria-describedby="room-limit-hint">
+    <p class="hint" id="room-limit-hint">{{t "room.limit_hint" max=maxParticipants}}</p>
+    <p class="hint">{{t "room.locked"}}</p>
     <p class="error" data-error role="alert" hidden></p>
-    <div class="actions"><button type="button" class="secondary" data-close>Huỷ</button><button class="primary">Mở phòng</button></div>
+    <div class="actions"><button type="button" class="secondary" data-close>{{t "common.cancel"}}</button><button class="primary">{{t "editor.open_room"}}</button></div>
   </form>
 </dialog>

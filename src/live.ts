@@ -1,5 +1,6 @@
 import type { WSContext } from 'hono/ws'
-import type { Question, QuestionType } from './db.js'
+import type { Question } from './db.js'
+import type { Lang } from './i18n.js'
 import {
   isCorrect,
   tallyPeople,
@@ -11,18 +12,13 @@ import {
 } from './rooms.js'
 import { renderPartial } from './views.js'
 
-const TYPE_LABEL: Record<QuestionType, string> = {
-  single: 'Chọn một đáp án',
-  multiple: 'Chọn nhiều đáp án',
-  open: 'Tự viết câu trả lời',
-}
-
 interface Player {
   participant: Participant
   token: string
+  lang: Lang
 }
 interface Channel {
-  hosts: Set<WSContext>
+  hosts: Map<WSContext, Lang>
   players: Map<WSContext, Player>
 }
 /** Thống kê đã tính sẵn cho một lần đẩy, để không tính lại cho từng kết nối. */
@@ -87,13 +83,13 @@ export class Live {
 
   private channel(id: string) {
     let ch = this.channels.get(id)
-    if (!ch) this.channels.set(id, (ch = { hosts: new Set(), players: new Map() }))
+    if (!ch) this.channels.set(id, (ch = { hosts: new Map(), players: new Map() }))
     return ch
   }
 
-  async addHost(ws: WSContext, room: Room) {
-    this.channel(room.id).hosts.add(ws)
-    send(ws, await this.hostState(await this.rooms.byId(room.id)))
+  async addHost(ws: WSContext, room: Room, lang: Lang) {
+    this.channel(room.id).hosts.set(ws, lang)
+    send(ws, await this.hostState(await this.rooms.byId(room.id), lang))
     this.notifyHosts(room.id)
   }
 
@@ -121,7 +117,7 @@ export class Live {
     const ch = this.channels.get(id)
     if (!ch) return
     if (!room) {
-      for (const ws of [...ch.hosts, ...ch.players.keys()]) {
+      for (const ws of [...ch.hosts.keys(), ...ch.players.keys()]) {
         send(ws, { type: 'gone' })
         ws.close(1000)
       }
@@ -132,10 +128,7 @@ export class Live {
     const question = room.questions[room.current_index]
     const result = room.status === 'reveal' && question ? await this.rooms.result(room, question) : undefined
     const results = room.status === 'ended' ? await this.rooms.results(room) : undefined
-    if (ch.hosts.size) {
-      const state = await this.hostState(room, { result, results })
-      for (const ws of ch.hosts) send(ws, state)
-    }
+    await eachLang(ch.hosts, (lang) => this.hostState(room, lang, { result, results }))
     await Promise.all(
       [...ch.players].map(async ([ws, player]) => send(ws, await this.playerState(room, player, { result, results }))),
     )
@@ -168,21 +161,27 @@ export class Live {
     const question = room.questions[room.current_index]
     const asked = question && (room.status === 'question' || room.status === 'reveal')
     const result = asked ? resultView(await this.rooms.result(room, question)) : null
-    const message = {
+    const counts = {
+      online: this.online(roomId),
+      joined: await this.rooms.participantCount(roomId),
+      answered: await this.rooms.answerCount(room),
+    }
+    await eachLang(ch.hosts, async (lang) => ({
       type: 'presence',
       version: room.version,
-      online: this.online(roomId),
-      answered: await this.rooms.answerCount(room),
-      people: people && renderPartial('people', { people }),
-      roster: result?.people ? renderPartial('roster', result) : null,
-      live: result && room.status === 'question' ? renderPartial('result', { ...result, roster: true, live: true }) : null,
-    }
-    for (const ws of ch.hosts) send(ws, message)
+      ...counts,
+      people: people && renderPartial('people', lang, { people }),
+      roster: result?.people ? renderPartial('roster', lang, result) : null,
+      live:
+        result && room.status === 'question'
+          ? renderPartial('result', lang, { ...result, roster: true, live: true })
+          : null,
+    }))
   }
 
   // ---- Dựng giao diện ----
 
-  async hostHtml(room: Room, { result, results, personId }: Computed & { personId?: string } = {}) {
+  async hostHtml(room: Room, lang: Lang, { result, results, personId }: Computed & { personId?: string } = {}) {
     const question = room.questions[room.current_index]
     const isLast = room.current_index + 1 >= room.questions.length
     const base = {
@@ -198,7 +197,7 @@ export class Live {
       online: this.online(room.id),
     }
     if (room.status === 'lobby') {
-      return renderPartial('host-lobby', { ...base, people: await this.rooms.participants(room.id) })
+      return renderPartial('host-lobby', lang, { ...base, people: await this.rooms.participants(room.id) })
     }
     if (room.status === 'ended') {
       const [all, participants] = await Promise.all([
@@ -210,7 +209,7 @@ export class Live {
       const person = people.find((p) => p.id === personId)
       const graded = questions.filter((q) => q.hasKey)
       const sum = (key: 'answered' | 'correct') => graded.reduce((n, q) => n + q[key], 0)
-      return renderPartial('host-ended', {
+      return renderPartial('host-ended', lang, {
         ...base,
         joined: participants.length,
         participants,
@@ -225,26 +224,28 @@ export class Live {
       })
     }
     if (room.status === 'question') {
-      return renderPartial('host-question', {
+      return renderPartial('host-question', lang, {
         ...base,
         question: openQuestion(question!),
-        typeLabel: TYPE_LABEL[question!.type],
+        typeKey: `play.type_${question!.type}`,
         answered: await this.rooms.answerCount(room),
         // Chủ phòng luôn thấy đáp án và số đúng sai khi câu còn mở. Chế độ rõ ràng có thêm từng người.
         result: resultView(await this.rooms.result(room, question!)),
       })
     }
-    return renderPartial('host-reveal', {
+    return renderPartial('host-reveal', lang, {
       ...base,
       result: resultView(result ?? (await this.rooms.result(room, question!))),
     })
   }
 
-  private async hostState(room: Room, computed: Computed = {}) {
-    return { type: 'state', version: room.version, key: String(room.version), ...clock(room), html: await this.hostHtml(room, computed) }
+  private async hostState(room: Room, lang: Lang, computed: Computed = {}) {
+    const html = await this.hostHtml(room, lang, computed)
+    return { type: 'state', version: room.version, key: String(room.version), ...clock(room), html }
   }
 
   private async playerState(room: Room, player: Player, computed: Computed = {}) {
+    const { lang } = player
     const question = room.questions[room.current_index]
     const own = await this.rooms.ownAnswers(room, player.token)
     const mine = question && own.get(question.id)
@@ -259,24 +260,24 @@ export class Live {
       showAnswers: !!room.show_answers,
     }
     let html: string
-    if (room.status === 'lobby') html = renderPartial('play-lobby', base)
+    if (room.status === 'lobby') html = renderPartial('play-lobby', lang, base)
     else if (room.status === 'ended') {
       const results = ownResults(computed.results ?? (await this.rooms.results(room)), own)
-      html = renderPartial('play-ended', {
+      html = renderPartial('play-ended', lang, {
         ...base,
         score: score(room, own),
         results: results.map((r) => ({ ...r, view: resultView({ ...r, texts: [], people: null }, r.mine ?? undefined) })),
       })
     } else if (room.status === 'question') {
-      html = renderPartial('play-question', {
+      html = renderPartial('play-question', lang, {
         ...base,
         question: openQuestion(question!),
-        typeLabel: TYPE_LABEL[question!.type],
+        typeKey: `play.type_${question!.type}`,
         mine: mine && { ...mine, label: mine.text || [...mine.choices].sort().join(', ') },
       })
     } else {
       const { people: _hostOnly, ...result } = computed.result ?? (await this.rooms.result(room, question!))
-      html = renderPartial('play-reveal', {
+      html = renderPartial('play-reveal', lang, {
         ...base,
         result: resultView({ ...result, people: null }, mine),
         mine,
@@ -326,11 +327,20 @@ function score(room: Room, own: Map<string, { choices: string[] }>) {
 const clock = (room: Room) => ({
   remainingMs: room.phase_ends_at === null ? null : Math.max(0, room.phase_ends_at - Date.now()),
   totalMs: room.status === 'question' ? room.seconds * 1000 : null,
-  clockLabel: room.status === 'reveal' ? 'Chuyển tiếp sau' : 'Còn',
+  /** Trình duyệt chọn câu js.clock_… tương ứng để hiện giờ. */
+  phase: room.status,
 })
 
 const send = (ws: WSContext, message: object) => {
   if (ws.readyState === 1) ws.send(JSON.stringify(message))
+}
+
+/** Gửi cho mọi màn hình chủ phòng, mỗi ngôn ngữ chỉ render một lần. */
+async function eachLang(hosts: Map<WSContext, Lang>, build: (lang: Lang) => Promise<object>) {
+  for (const lang of new Set(hosts.values())) {
+    const message = await build(lang)
+    for (const [ws, own] of hosts) if (own === lang) send(ws, message)
+  }
 }
 
 const logError = (err: unknown) => console.error('Lỗi đẩy cập nhật', err)
