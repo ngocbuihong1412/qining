@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto'
 import type { DB } from './db.js'
 import { AppError } from './errors.js'
+import type { ProfileInput } from './schemas.js'
 
 const LOGIN_DAYS = 30
 const SCRYPT = { N: 2 ** 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }
@@ -56,6 +57,55 @@ export class AuthService {
     const ok = await verifyPassword(password, row?.password_hash ?? (await dummyHash))
     if (!row || !ok) throw new AppError(401, 'Email hoặc mật khẩu chưa đúng.')
     return { id: row.id, name: row.name, email: row.email }
+  }
+
+  profile(userId: string) {
+    return this.db
+      .selectFrom('users')
+      .select(['id', 'name', 'email', 'created_at as createdAt'])
+      .where('id', '=', userId)
+      .executeTakeFirstOrThrow()
+  }
+
+  async updateProfile(user: User, input: ProfileInput): Promise<User> {
+    if (input.email !== user.email) {
+      // Email là tên đăng nhập, nên ai mượn được máy đang đăng nhập cũng không tự đổi được.
+      await this.checkPassword(user.id, input.currentPassword)
+      const taken = await this.db.selectFrom('users').select('id').where('email', '=', input.email).executeTakeFirst()
+      if (taken) throw new AppError(409, 'Email này đã có tài khoản khác dùng.', ['email'])
+    }
+    await this.db
+      .updateTable('users')
+      .set({ name: input.name, email: input.email })
+      .where('id', '=', user.id)
+      .execute()
+    return { id: user.id, name: input.name, email: input.email }
+  }
+
+  /** Đổi mật khẩu và đăng xuất mọi thiết bị khác. */
+  async changePassword(userId: string, currentPassword: string, newPassword: string, keepLogin?: string) {
+    await this.checkPassword(userId, currentPassword)
+    await this.db
+      .updateTable('users')
+      .set({ password_hash: await hashPassword(newPassword) })
+      .where('id', '=', userId)
+      .execute()
+    await this.db
+      .deleteFrom('logins')
+      .where('user_id', '=', userId)
+      .where('token_hash', '!=', keepLogin ? sha256(keepLogin) : '')
+      .execute()
+  }
+
+  private async checkPassword(userId: string, password: string) {
+    const row = await this.db
+      .selectFrom('users')
+      .select('password_hash')
+      .where('id', '=', userId)
+      .executeTakeFirstOrThrow()
+    if (!(await verifyPassword(password, row.password_hash))) {
+      throw new AppError(403, 'Mật khẩu hiện tại chưa đúng.', ['currentPassword'])
+    }
   }
 
   async startLogin(userId: string) {
