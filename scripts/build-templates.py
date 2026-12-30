@@ -142,9 +142,9 @@ def build(lang: str) -> None:
             sheet.cell(row, sample_col, sample or None)
 
         for col, hint in zip((1, correct_col, sample_col), HINTS[lang]):
-            rule = DataValidation(allow_blank=True)
-            if col == 1:
-                rule = DataValidation(type="list", formula1='"' + ",".join(types.values()) + '"', allow_blank=True)
+            choices = {"type": "list", "formula1": '"' + ",".join(types.values()) + '"'} if col == 1 else {}
+            # showErrorMessage: Excel chặn ngay khi gõ hình thức không có trong danh sách.
+            rule = DataValidation(allow_blank=True, showErrorMessage=col == 1, **choices)
             rule.promptTitle, rule.prompt, rule.showInputMessage = headers[col - 1][:32], hint, True
             letter = get_column_letter(col)
             rule.add(f"{letter}{HEADER_ROW + 1}:{letter}{LAST_ROW}")

@@ -54,7 +54,7 @@ export function acceptLang(header: string | undefined): Lang {
   const wanted = (header ?? '')
     .split(',')
     .map((part) => {
-      const [tag, q] = part.split(';q=')
+      const [tag, q] = part.split(/\s*;\s*q\s*=\s*/i)
       return { lang: parseLang(tag), q: q === undefined ? 1 : Number(q) }
     })
     .filter((w) => w.lang && w.q > 0)

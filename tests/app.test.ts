@@ -562,6 +562,7 @@ test('tiếng Anh là mặc định, lỗi theo Accept-Language', async () => {
   const wrong = async (lang: string) =>
     (await call('POST', '/api/quizzes', { cookie, lang, body: { title: 'x'.repeat(151) } })).data.error.message
   expect(await wrong('de')).toBe('At most 150 characters.')
+  expect(await wrong('en; Q=0.5, vi; q=0.9')).toBe('Tối đa 150 ký tự.')
   expect(await wrong('de, fr;q=0.8, en;q=0.5')).toBe('150 caractères au maximum.')
 })
 
@@ -590,14 +591,14 @@ async function upload(file: Uint8Array<ArrayBuffer>, type = XLSX, lang = 'vi') {
   const res = await fetch(`${base}/api/quizzes/import`, { method: 'POST', headers, body: file })
   return { status: res.status, data: (await res.json()) as any }
 }
-/** Tạo file .xlsx tối thiểu. Ô là chuỗi, hoặc { v, s } cho số có kiểu định dạng s (1 là ngày). */
+/** Tạo file .xlsx tối thiểu. Ô là chuỗi, hoặc { v, s } cho số có kiểu định dạng s (1 là ngày, 2 là 0.00). */
 function xlsx(sheets: Record<string, Record<string, string | { v: number; s: number }>>) {
   const escape = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;')
   const names = Object.keys(sheets)
   const parts: Record<string, string> = {
     'xl/workbook.xml': `<workbook xmlns:r="r"><sheets>${names.map((n, i) => `<sheet name="${escape(n)}" sheetId="${i + 1}" r:id="rId${i}"/>`).join('')}</sheets></workbook>`,
     'xl/_rels/workbook.xml.rels': `<Relationships>${names.map((_, i) => `<Relationship Id="rId${i}" Target="worksheets/sheet${i}.xml"/>`).join('')}</Relationships>`,
-    'xl/styles.xml': '<styleSheet><cellStyleXfs><xf numFmtId="14"/></cellStyleXfs><cellXfs><xf numFmtId="0"/><xf numFmtId="14"/></cellXfs></styleSheet>',
+    'xl/styles.xml': '<styleSheet><cellStyleXfs><xf numFmtId="14"/></cellStyleXfs><cellXfs><xf numFmtId="0"/><xf numFmtId="14"/><xf numFmtId="2"/></cellXfs></styleSheet>',
     // Excel tiếng Nhật ghi kèm phiên âm trong rPh: không được lẫn vào nội dung.
     'xl/sharedStrings.xml': '<sst><si><r><t>東</t></r><r><t>京</t></r><rPh sb="0" eb="2"><t>トウキョウ</t></rPh></si></sst>',
   }
@@ -645,7 +646,9 @@ test('Excel: file mẫu của mọi ngôn ngữ nhập được, luôn tạo b�
 test('Excel: suy ra hình thức và tên từ sheet, đọc đúng chữ', async () => {
   const { status, data } = await upload(
     xlsx({
-      'Ôn tập': { ...HEADER, B5: '東京', C5: 'A & <b>', D5: 'x', K5: 'b', B6: 'Nhiều?', C6: '1', D6: '2', E6: '3', K6: 'a;C', B7: 'Mở?', L7: 'gợi ý' },
+      'Ôn tập': { ...HEADER, B5: '東京', C5: 'A & <b>', D5: 'x', K5: 'b', B6: 'Nhiều?', C6: '1', D6: '2', E6: '3', K6: 'a;C', B7: 'Mở?', L7: 'gợi ý',
+        // Số thường, và ngày nằm ở cột ghi chú ngoài mẫu, đều không phải lỗi.
+        B8: 'Pi?', C8: { v: 3.14, s: 2 }, D8: '3', N8: { v: 46000, s: 1 } },
       Trống: {},
     }),
   )
@@ -657,6 +660,7 @@ test('Excel: suy ra hình thức và tên từ sheet, đọc đúng chữ', asyn
     ['single', '東京', ''],
     ['multiple', 'Nhiều?', ''],
     ['open', 'Mở?', 'gợi ý'],
+    ['single', 'Pi?', ''],
   ])
   expect(quiz.questions[0].options).toEqual([
     { id: 'A', text: 'A & <b>', correct: false },
