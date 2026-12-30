@@ -1,7 +1,7 @@
 {{> question-head text=question.text}}
 {{#if mine}}
 <div class="sent"><strong>Đã gửi câu trả lời</strong><p>{{mine.label}}</p></div>
-<p class="muted">Đáp án và thống kê sẽ hiện khi câu hỏi đóng.</p>
+<p class="muted">{{#if showAnswers}}Đáp án và thống kê sẽ hiện khi câu hỏi đóng.{{else}}Đáp án sẽ hiện sau khi hết bộ câu hỏi.{{/if}}</p>
 {{else}}
 <form id="answer" data-question-id="{{question.id}}">
   <p class="muted" id="how">{{typeLabel}}. Bạn chỉ gửi được một lần.</p>

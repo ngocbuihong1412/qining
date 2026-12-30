@@ -11,7 +11,7 @@
         <strong>{{title}}</strong>
         <span class="muted">{{questionCount}} câu, sửa {{time updatedAt}}</span>
       </a>
-      <button type="button" class="link danger" data-delete="/api/quizzes/{{id}}" data-confirm="Xoá “{{title}}”? Kết quả các phòng đã mở vẫn được giữ lại.">Xoá</button>
+      <button type="button" class="link danger" data-delete="/api/quizzes/{{id}}" data-title="Xoá bộ câu hỏi?" data-confirm="“{{title}}” sẽ bị xoá và không khôi phục được. Kết quả các phòng đã mở vẫn được giữ lại.">Xoá</button>
     </li>
     {{/each}}
   </ul>
@@ -29,7 +29,7 @@
         <span class="muted">Mã {{code}}, {{participantCount}} người, {{#if (eq tracking "identified")}}rõ ràng{{else}}ẩn danh{{/if}}, mở {{time createdAt}}</span>
       </a>
       {{#if ended}}<span class="tag">Đã kết thúc</span>{{else if waiting}}<span class="tag wait">Đang chờ</span>{{else}}<span class="tag live">Đang diễn ra</span>{{/if}}
-      <button type="button" class="link danger" data-delete="/api/rooms/{{id}}" data-confirm="Xoá phòng {{code}} cùng toàn bộ kết quả?">Xoá</button>
+      <button type="button" class="link danger" data-delete="/api/rooms/{{id}}" data-title="Xoá phòng {{code}}?" data-confirm="Phòng “{{title}}” cùng toàn bộ câu trả lời và kết quả sẽ bị xoá, không khôi phục được.">Xoá</button>
     </li>
     {{/each}}
   </ul>

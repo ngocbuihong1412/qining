@@ -1,5 +1,6 @@
 // @ts-check
 import { api, busy, notice, showError } from './api.js'
+import { confirmDialog } from './confirm.js'
 
 for (const el of document.querySelectorAll('time')) {
   el.textContent = new Date(el.dateTime).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })
@@ -29,8 +30,9 @@ document.querySelector('[data-auth]')?.addEventListener('submit', (e) => {
 })
 
 for (const button of document.querySelectorAll('[data-delete]')) {
-  button.addEventListener('click', () => {
-    if (!confirm(button.dataset.confirm)) return
+  button.addEventListener('click', async () => {
+    const { title, confirm: message } = button.dataset
+    if (!(await confirmDialog({ title, message, action: 'Xoá' }))) return
     busy(button, async () => {
       try {
         await api('DELETE', button.dataset.delete)

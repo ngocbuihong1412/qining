@@ -12,6 +12,7 @@ import { LOGIN_COOKIE, bearer, clientIp, joinUrl, origin, readBody, requireUser,
 export function apiRoutes({ config, auth, quizzes, rooms, live }: Services) {
   const api = new Hono<Env>()
   const loginLimit = new RateLimiter(10, 15 * 60_000)
+  const passwordLimit = new RateLimiter(10, 15 * 60_000)
   const registerLimit = new RateLimiter(30, 60 * 60_000)
 
   api.use(
@@ -99,10 +100,28 @@ export function apiRoutes({ config, auth, quizzes, rooms, live }: Services) {
   // ---- Kênh quản trị ----
 
   const user = requireUser(auth)
+  api.use('/account', user)
   api.use('/account/*', user)
   api.use('/quizzes/*', user)
   api.use('/rooms/*', user)
 
+  api.get('/account', async (c) => c.json(await auth.profile(c.var.user.id)))
+  api.put('/account', async (c) => {
+    const me = c.var.user
+    const input = await readBody(c, schemas.profileSchema)
+    if (input.email !== me.email) passwordLimit.hit(me.id)
+    const updated = await auth.updateProfile(me, input)
+    if (input.email !== me.email) passwordLimit.clear(me.id)
+    return c.json(updated)
+  })
+  api.put('/account/password', async (c) => {
+    const { currentPassword, newPassword } = await readBody(c, schemas.passwordSchema)
+    const { id } = c.var.user
+    passwordLimit.hit(id)
+    await auth.changePassword(id, currentPassword, newPassword, getCookie(c, LOGIN_COOKIE))
+    passwordLimit.clear(id)
+    return c.body(null, 204)
+  })
   api.post('/account/api-key', async (c) => {
     await readBody(c, z.object({}))
     return c.json({ apiKey: await auth.rotateApiKey(c.var.user.id) }, 201)
@@ -130,6 +149,7 @@ export function apiRoutes({ config, auth, quizzes, rooms, live }: Services) {
     tracking: room.tracking,
     advance: room.advance,
     seconds: room.seconds,
+    showAnswers: !!room.show_answers,
     status: room.status,
     currentIndex: room.current_index,
     total: room.questions.length,

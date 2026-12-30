@@ -1,4 +1,4 @@
 <h2>Đang chờ mọi người vào phòng</h2>
-<p class="muted">{{total}} câu hỏi, {{#if identified}}theo dõi rõ ràng{{else}}ẩn danh{{/if}}, {{#if auto}}tự chuyển sau {{room.seconds}} giây{{else}}bạn tự chuyển câu{{/if}}. <span data-online>{{online}}</span> người đang trực tuyến.</p>
+<p class="muted">{{total}} câu hỏi, {{#if identified}}theo dõi rõ ràng{{else}}ẩn danh{{/if}}, {{#if auto}}tự chuyển sau {{room.seconds}} giây{{else}}bạn tự chuyển câu{{/if}}, {{#if showAnswers}}hiện đáp án sau mỗi câu{{else}}chỉ hiện đáp án khi kết thúc{{/if}}. <span data-online>{{online}}</span> người đang trực tuyến.</p>
 <div id="people">{{> people}}</div>
 <div class="controls"><button type="button" class="primary big" data-action="advance" data-version="{{room.version}}">Bắt đầu</button></div>

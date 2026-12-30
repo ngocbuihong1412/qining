@@ -22,6 +22,7 @@
   --ok: #0b7a4b;
   --ok-soft: #c9efdc;
   --no: #b3261e;
+  --no-bar: #e8796f;
   --bar: #d9e7f6;
   --radius: 10px;
 }
@@ -49,6 +50,8 @@ button:disabled { opacity: .55; cursor: default; }
 .secondary:hover { box-shadow: inset 0 0 0 1.5px var(--ink); }
 .link { background: none; padding: .4rem .5rem; text-decoration: underline; text-underline-offset: 3px; }
 .danger { color: var(--no); }
+.destructive { background: var(--no); color: #fff; }
+.destructive:hover { background: #8f1d17; }
 button.big { font-size: 1.1rem; padding: .85rem 1.5rem; }
 label { font-weight: 600; }
 input:not([type=radio], [type=checkbox]), textarea, select { font: inherit; color: inherit; width: 100%; background: var(--paper); border: 1.5px solid var(--line); border-radius: var(--radius); padding: .65rem .8rem; }
@@ -89,6 +92,9 @@ legend { font-weight: 600; margin-bottom: .5rem; padding: 0; }
 .tag { flex: none; font-size: .8rem; font-weight: 600; padding: .15rem .6rem; border-radius: 6px; background: var(--bar); }
 .tag.wait { background: #fdf0cf; }
 .tag.live { background: var(--ok-soft); color: #075433; }
+.card { padding: 1.25rem; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); }
+.account { max-width: 560px; }
+.account .card { margin-top: 1.25rem; }
 .prose { display: grid; gap: .75rem; justify-items: start; }
 .prose > h2 { margin: 1.25rem 0 0; }
 pre { max-width: 100%; margin: 0; padding: .9rem 1rem; overflow-x: auto; background: var(--ink); color: #fff; border-radius: var(--radius); font-size: .875rem; }
@@ -117,6 +123,8 @@ dialog fieldset { margin-top: .75rem; }
 .seconds { display: block; font-weight: 400; padding-left: 2rem; }
 .seconds input { width: 5.5rem !important; }
 dialog .actions { justify-content: flex-end; }
+.confirm { width: min(420px, calc(100% - 2rem)); }
+.confirm p { overflow-wrap: anywhere; }
 
 /* Đồng hồ: dải màu rút dần ở mép trên */
 .clock { position: sticky; top: 0; z-index: 2; height: 2.5rem; display: grid; background: var(--bar); font-weight: 800; }
@@ -156,6 +164,8 @@ progress::-moz-progress-bar { background: var(--fill, var(--clock)); }
 .figure b { font-size: 1.2rem; font-weight: 800; display: block; line-height: 1.1; }
 .tally strong { font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .summary { font-weight: 600; }
+.live-result { display: grid; gap: .6rem; min-width: 0; }
+.live-result .summary { font-size: 1.2rem; }
 .sample { padding: .9rem 1rem; background: var(--ok-soft); border-radius: var(--radius); }
 .sample b { display: block; }
 .texts { columns: 280px; column-gap: .75rem; }
@@ -174,6 +184,27 @@ tbody tr { border-top: 1px solid var(--line); }
 .ok { color: var(--ok); font-weight: 600; }
 .no { color: var(--no); font-weight: 600; }
 .report { display: grid; gap: .75rem; padding-top: 1.5rem; margin-top: .75rem; border-top: 1.5px solid var(--line); }
+
+/* Tổng kết phòng */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: .75rem; margin: 0; }
+.stats > div { padding: .9rem 1rem; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); }
+.stats dt { font-size: .875rem; color: var(--muted); }
+.stats dd { margin: 0; font-size: 1.75rem; font-weight: 800; line-height: 1.25; }
+.filter { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-top: .75rem; }
+.filter select { width: auto; max-width: 100%; }
+.board { display: grid; gap: .75rem; min-width: 0; margin-top: .75rem; }
+.board-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .25rem 1rem; }
+.board h3 .muted { font-weight: 400; }
+.table-wrap.tall { max-height: 26rem; overflow-y: auto; }
+.table-wrap.tall thead th { position: sticky; top: 0; background: var(--paper); box-shadow: 0 1px var(--line); }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.tally-table td:first-child { min-width: 12rem; }
+.tally-table td:nth-child(2) { min-width: 11rem; width: 35%; }
+.split { display: block; width: 100%; height: 12px; margin-top: .4rem; border-radius: 4px; }
+.split rect { stroke: var(--paper); stroke-width: 1px; }
+.split-ok { fill: var(--ok); }
+.split-no { fill: var(--no-bar); }
+.split-label { font-size: .875rem; }
 
 /* Câu hỏi và bảng theo dõi nằm cạnh nhau, mỗi bên tự cuộn trong chiều cao màn hình */
 .panel { display: grid; gap: 1rem; align-content: start; min-width: 0; }
@@ -210,7 +241,8 @@ tbody tr { border-top: 1px solid var(--line); }
   .roster { max-height: 70dvh; }
 }
 @media (max-width: 480px) {
-  .topbar nav { gap: 0 .9rem; font-size: .9rem; }
+  .topbar { flex-wrap: wrap; row-gap: 0; }
+  .topbar nav { flex: 1 0 100%; justify-content: space-between; gap: 0 .9rem; font-size: .9rem; }
   .topbar .link { padding-inline: 0; }
   .rows .link { margin-left: -.5rem; }
   .rows .tag + .link { margin-left: 0; }
