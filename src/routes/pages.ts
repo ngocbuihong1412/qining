@@ -87,7 +87,7 @@ export function pageRoutes({ config, auth, quizzes, rooms, live }: Services) {
         room,
         ended: room.status === 'ended',
         joinUrl: url,
-        qr: await QRCode.toDataURL(url, { margin: 1, width: 480, color: { dark: '#14213d' } }),
+        qr: await QRCode.toDataURL(url, { margin: 1, width: 480, color: { dark: '#102a4c' } }),
         state: await live.hostHtml(room),
         script: 'host',
       }),
