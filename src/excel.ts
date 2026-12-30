@@ -22,8 +22,8 @@ export const templateUrl = (lang: Lang) => `/public/templates/qining-template-${
 
 interface Sheet {
   name: string
-  /** Ô có định dạng ngày, giờ hoặc phần trăm: giá trị lưu trong file khác với chữ người dùng nhìn thấy. */
-  formatted: Map<number, string>
+  /** Theo dòng rồi cột. Ô có định dạng ngày, giờ, phần trăm hoặc tự đặt: giá trị lưu trong file khác với chữ người dùng nhìn thấy. */
+  formatted: Map<number, Map<number, string>>
   /** rows[số dòng][số cột], đều tính từ 0. Dòng trống có thể không tồn tại. */
   rows: string[][]
   outOfBounds: boolean
@@ -114,13 +114,14 @@ function readSheets(file: Uint8Array): Sheet[] {
     },
   })
 
-  // Định dạng số của từng kiểu ô. 0, 1, 49 là General, số nguyên và Text: giá trị lưu đúng như chữ hiển thị.
+  // Định dạng số của từng kiểu ô. 0 là General, 1 đến 4 là số thường (0, 0.00, #,##0, #,##0.00), 49 là Text:
+  // giá trị lưu cùng nghĩa với chữ hiển thị.
   const plainStyles: boolean[] = []
   let inCellXfs = false
   parseXml(parts['xl/styles.xml'], {
     open(name, attrs) {
       if (name === 'cellXfs') inCellXfs = true
-      if (inCellXfs && name === 'xf') plainStyles.push(['0', '1', '49'].includes(attrs().numFmtId ?? '0'))
+      if (inCellXfs && name === 'xf') plainStyles.push(['0', '1', '2', '3', '4', '49'].includes(attrs().numFmtId ?? '0'))
     },
     close(name) {
       if (name === 'cellXfs') inCellXfs = false
@@ -167,7 +168,10 @@ function readSheet(name: string, source: Uint8Array, strings: string[], plainSty
           else {
             ;(sheet.rows[row] ??= [])[column] = shown
             const plain = plainStyles[Number(cell.s ?? 0)] ?? true
-            if (type === 'd' || (type === 'n' && !plain)) if (!sheet.formatted.has(row)) sheet.formatted.set(row, cell.r ?? '')
+            if (type === 'd' || (type === 'n' && !plain)) {
+              if (!sheet.formatted.has(row)) sheet.formatted.set(row, new Map())
+              sheet.formatted.get(row)!.set(column, cell.r ?? '')
+            }
           }
         }
         cell = null
@@ -275,7 +279,8 @@ function toQuiz(sheet: Sheet, problems: Problem[]): QuizInput | undefined {
     const row = rows[i]
     const get = (field: string) => row?.[columns.get(field) ?? -1] ?? ''
     if (![...columns.keys()].some(get)) continue
-    const cell = sheet.formatted.get(i)
+    // Chỉ xét các cột của mẫu: cột ghi chú thêm bên cạnh không được dùng tới.
+    const cell = [...columns.values()].map((col) => sheet.formatted.get(i)?.get(col)).find((ref) => ref !== undefined)
     if (cell !== undefined) {
       report('error.excel_format', i, { cell })
       continue
