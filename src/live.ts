@@ -43,6 +43,7 @@ const openQuestion = (q: Question) => ({
 const resultView = (r: QuestionResult, own?: OwnAnswer) => ({
   ...r,
   isOpen: r.question.type === 'open',
+  wrong: r.hasKey ? r.answered - r.correct : 0,
   options: r.options.map((o) => ({ ...o, mine: own?.choices.includes(o.id) ?? false })),
 })
 
@@ -165,14 +166,16 @@ export class Live {
     const room = await this.rooms.byId(roomId)
     const people = room.status === 'lobby' ? await this.rooms.participants(roomId) : null
     const question = room.questions[room.current_index]
-    const tracked = room.tracking === 'identified' && (room.status === 'question' || room.status === 'reveal')
+    const asked = question && (room.status === 'question' || room.status === 'reveal')
+    const result = asked ? resultView(await this.rooms.result(room, question)) : null
     const message = {
       type: 'presence',
       version: room.version,
       online: this.online(roomId),
       answered: await this.rooms.answerCount(room),
       people: people && renderPartial('people', { people }),
-      roster: tracked ? renderPartial('roster', await this.rooms.result(room, question!)) : null,
+      roster: result?.people ? renderPartial('roster', result) : null,
+      live: result && room.status === 'question' ? renderPartial('result', { ...result, roster: true, live: true }) : null,
     }
     for (const ws of ch.hosts) send(ws, message)
   }
@@ -227,8 +230,8 @@ export class Live {
         question: openQuestion(question!),
         typeLabel: TYPE_LABEL[question!.type],
         answered: await this.rooms.answerCount(room),
-        // Chế độ rõ ràng: chủ phòng theo dõi từng người ngay khi câu còn mở.
-        result: base.identified ? await this.rooms.result(room, question!) : null,
+        // Chủ phòng luôn thấy đáp án và số đúng sai khi câu còn mở. Chế độ rõ ràng có thêm từng người.
+        result: resultView(await this.rooms.result(room, question!)),
       })
     }
     return renderPartial('host-reveal', {

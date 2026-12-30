@@ -473,3 +473,22 @@ test('nâng cấp cơ sở dữ liệu cũ: phòng đã mở vẫn hiện đáp 
   expect((await s.services.rooms.advance(room.id, 1)).status).toBe('reveal')
   await s.stop()
 })
+
+test('chủ phòng ẩn danh thấy đáp án và số đúng sai trực tiếp, không thấy tên', async () => {
+  const room = await openRoom({ showAnswers: false })
+  const an = await join_(room.code, 'An Nguyễn')
+  await advance(room)
+  const host = socket(`/ws/host/${room.id}`, { cookie, origin: base })
+  const first = await host.until((m) => m.type === 'state')
+  expect(first.html).toMatch(/Hà Nội <em>Đáp án đúng/)
+  await answer(room.code, an, { questionId: (await state(room.code, an)).question.id, choices: ['A'] })
+  const live = await host.until((m) => m.live?.includes('1 sai'))
+  expect(live.live).toContain('0 đúng')
+  expect(live.roster).toBeNull()
+  expect(JSON.stringify(live)).not.toContain('An Nguyễn')
+  host.ws.close()
+
+  const player = socket(`/ws/play/${room.code}`, {}, { type: 'hello', token: an })
+  expect((await player.until((m) => m.type === 'state')).html).not.toMatch(/Đáp án đúng|1 sai/)
+  player.ws.close()
+})

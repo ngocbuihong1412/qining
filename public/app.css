@@ -164,6 +164,8 @@ progress::-moz-progress-bar { background: var(--fill, var(--clock)); }
 .figure b { font-size: 1.2rem; font-weight: 800; display: block; line-height: 1.1; }
 .tally strong { font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .summary { font-weight: 600; }
+.live-result { display: grid; gap: .6rem; min-width: 0; }
+.live-result .summary { font-size: 1.2rem; }
 .sample { padding: .9rem 1rem; background: var(--ok-soft); border-radius: var(--radius); }
 .sample b { display: block; }
 .texts { columns: 280px; column-gap: .75rem; }

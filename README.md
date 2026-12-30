@@ -46,7 +46,9 @@ Một phòng đi qua các bước: chờ → câu hỏi → câu tiếp theo …
 
 Ở chế độ ẩn danh, cơ sở dữ liệu không lưu ai đã trả lời gì. Mỗi câu trả lời chỉ kèm một mã băm từ token nằm trên máy người tham gia, đủ để chặn trả lời hai lần. Người tổ chức vẫn thấy danh sách người có mặt. Khi phòng chỉ có một hai người, thống kê tự nó có thể cho biết ai trả lời gì.
 
-Ở chế độ rõ ràng, màn hình chủ phòng hiện ngay ai trả lời gì, đúng hay sai, từ lúc câu còn mở. Đừng chiếu màn hình này cho cả phòng nếu chưa muốn lộ đáp án.
+Màn hình chủ phòng luôn hiện đáp án và số câu trả lời đúng, sai từ lúc câu còn mở. Ở chế độ rõ ràng còn có ai trả lời gì. Đừng chiếu màn hình này cho cả phòng nếu chưa muốn lộ đáp án.
+
+Trang quản trị chọn sẵn chế độ rõ ràng khi mở phòng. REST API mặc định là ẩn danh.
 
 Chế độ theo dõi không đổi được sau khi mở phòng, và người tham gia được báo trước khi vào.
 
