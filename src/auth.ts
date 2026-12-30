@@ -71,30 +71,31 @@ export class AuthService {
     if (input.email !== user.email) {
       // Email là tên đăng nhập, nên ai mượn được máy đang đăng nhập cũng không tự đổi được.
       await this.checkPassword(user.id, input.currentPassword)
-      const taken = await this.db.selectFrom('users').select('id').where('email', '=', input.email).executeTakeFirst()
-      if (taken) throw new AppError(409, 'Email này đã có tài khoản khác dùng.', ['email'])
     }
     await this.db
       .updateTable('users')
       .set({ name: input.name, email: input.email })
       .where('id', '=', user.id)
       .execute()
+      .catch((err) => {
+        if (err?.code !== 'SQLITE_CONSTRAINT_UNIQUE') throw err
+        throw new AppError(409, 'Email này đã có tài khoản khác dùng.', ['email'])
+      })
     return { id: user.id, name: input.name, email: input.email }
   }
 
-  /** Đổi mật khẩu và đăng xuất mọi thiết bị khác. */
+  /** Đổi mật khẩu và đăng xuất mọi thiết bị, trừ phiên keepLogin. Gọi bằng khoá API thì không có phiên nào để giữ. */
   async changePassword(userId: string, currentPassword: string, newPassword: string, keepLogin?: string) {
     await this.checkPassword(userId, currentPassword)
-    await this.db
-      .updateTable('users')
-      .set({ password_hash: await hashPassword(newPassword) })
-      .where('id', '=', userId)
-      .execute()
-    await this.db
-      .deleteFrom('logins')
-      .where('user_id', '=', userId)
-      .where('token_hash', '!=', keepLogin ? sha256(keepLogin) : '')
-      .execute()
+    const password_hash = await hashPassword(newPassword)
+    await this.db.transaction().execute(async (trx) => {
+      await trx.updateTable('users').set({ password_hash }).where('id', '=', userId).execute()
+      await trx
+        .deleteFrom('logins')
+        .where('user_id', '=', userId)
+        .where('token_hash', '!=', keepLogin ? sha256(keepLogin) : '')
+        .execute()
+    })
   }
 
   private async checkPassword(userId: string, password: string) {

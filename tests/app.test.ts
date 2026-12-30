@@ -436,6 +436,11 @@ test('tài khoản: sửa tên, đổi email và mật khẩu cần mật khẩu
   expect((await put('/api/account', { name: 'x', email: 'host@example.com', ...password })).status).toBe(409)
   expect((await put('/api/account', { name: 'x', email: 'New@example.com', ...password })).data.email).toBe('new@example.com')
 
+  // Hai người cùng đổi sang một email trống: một người được, người kia nhận 409.
+  const pair = [await register('p1@example.com'), await register('p2@example.com')]
+  const race = await Promise.all(pair.map((as) => put('/api/account', { name: 'x', email: 'same@example.com', ...password }, as)))
+  expect(race.map((r) => r.status).sort()).toEqual([200, 409])
+
   const login = (pw: string) => call('POST', '/api/auth/login', { body: { email: 'new@example.com', password: pw } })
   const elsewhere = (await login('mat-khau-dai')).headers.get('set-cookie')!.split(';')[0]!
   expect((await put('/api/account/password', { currentPassword: 'sai', newPassword: 'mat-khau-moi' })).status).toBe(403)
