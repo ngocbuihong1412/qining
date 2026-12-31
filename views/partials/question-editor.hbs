@@ -1,5 +1,5 @@
-<li class="question-edit" data-type="{{type}}">
-  <div class="question-bar" data-label="{{t "editor.question"}}">
+<li class="question-edit" data-type="{{type}}" data-label="{{t "editor.question"}}">
+  <div class="question-bar">
     <select aria-label="{{t "editor.type"}}" data-field="type">
       <option value="single" {{#if (eq type "single")}}selected{{/if}}>{{t "editor.single"}}</option>
       <option value="multiple" {{#if (eq type "multiple")}}selected{{/if}}>{{t "editor.multiple"}}</option>

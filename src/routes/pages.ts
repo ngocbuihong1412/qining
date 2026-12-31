@@ -56,7 +56,7 @@ export function pageRoutes({ config, auth, quizzes, rooms, live }: Services) {
     const { user } = c.var
     const look = userLook(c, user)
     const text = typeof title === 'string' ? title : t(look.lang, title.key)
-    return c.html(renderPage(name, look, { script: 'admin', ...data, title: text, user }))
+    return c.html(renderPage(name, look, { script: 'admin', ...data, title: text, user, path: c.req.path }))
   }
 
   pages.get('/admin', async (c) => {
