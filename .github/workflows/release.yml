@@ -29,7 +29,7 @@ jobs:
             echo "::error::Tag $GITHUB_REF_NAME does not match the version in package.json"
             exit 1
           fi
-          awk -v heading="## $version" '$0 == heading { found = 1; next } /^## / { found = 0 } found' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          awk -v heading="## $version" '{ line = $0; sub(/[[:space:]]+$/, "", line) } line == heading { found = 1; next } /^## / { found = 0 } found' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
           if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
             echo "::error::CHANGELOG.md has no section for $version"
             exit 1
