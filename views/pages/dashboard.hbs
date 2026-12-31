@@ -19,7 +19,10 @@
     {{/each}}
   </ul>
   {{else}}
-  <p class="empty">{{t "dashboard.empty"}}</p>
+  <div class="empty">
+    <p>{{t "dashboard.empty"}}</p>
+    <a class="button secondary" href="/admin/quizzes/new">{{t "dashboard.new"}}</a>
+  </div>
   {{/if}}
 
   {{#if rooms.length}}

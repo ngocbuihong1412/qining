@@ -1,11 +1,22 @@
-<main class="narrow center-page">
-  <p class="brand big">Qining</p>
-  <h1>{{t "home.title"}}</h1>
-  <form action="/" method="get" class="stack">
-    <label for="code">{{t "home.code"}}</label>
-    <input id="code" name="code" class="code-input" required maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" autofocus>
-    <button class="primary">{{t "home.enter"}}</button>
-  </form>
-  <p class="muted">{{t "home.host"}} <a href="/login">{{t "home.login"}}</a> · <a href="/register">{{t "home.register"}}</a> · <a href="/docs">{{t "nav.docs"}}</a></p>
+<div class="home">
+  <header class="topbar">
+    <a class="brand" href="/">Qining</a>
+    <nav>
+      <span class="muted">{{t "home.host"}}</span>
+      <a href="/login">{{t "home.login"}}</a>
+      <a href="/register">{{t "home.register"}}</a>
+      <a href="/docs">{{t "nav.docs"}}</a>
+    </nav>
+  </header>
+  <main>
+    <h1>{{t "home.title"}}</h1>
+    <form action="/" method="get" class="code-form">
+      <div>
+        <label for="code">{{t "home.code"}}</label>
+        <input id="code" name="code" class="code-input" required maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" autofocus>
+      </div>
+      <button class="primary">{{t "home.enter"}}</button>
+    </form>
+  </main>
   {{> languages}}
-</main>
+</div>

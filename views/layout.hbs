@@ -16,11 +16,11 @@
 <header class="topbar">
   <a class="brand" href="/admin">Qining</a>
   <nav>
-    <a href="/admin">{{t "nav.quizzes"}}</a>
-    <a href="/admin/integration">{{t "nav.integration"}}</a>
+    <a href="/admin"{{#if (eq path "/admin")}} aria-current="page"{{/if}}>{{t "nav.quizzes"}}</a>
+    <a href="/admin/integration"{{#if (eq path "/admin/integration")}} aria-current="page"{{/if}}>{{t "nav.integration"}}</a>
     <a href="/docs">{{t "nav.docs"}}</a>
-    <a href="/admin/settings">{{t "nav.settings"}}</a>
-    <a href="/admin/account">{{t "nav.account"}}</a>
+    <a href="/admin/settings"{{#if (eq path "/admin/settings")}} aria-current="page"{{/if}}>{{t "nav.settings"}}</a>
+    <a href="/admin/account"{{#if (eq path "/admin/account")}} aria-current="page"{{/if}}>{{t "nav.account"}}</a>
     <button type="button" class="link" data-logout>{{t "nav.logout"}}</button>
   </nav>
 </header>
