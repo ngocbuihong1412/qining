@@ -20,7 +20,7 @@ views/             mẫu Handlebars
 public/            CSS, JavaScript trình duyệt, file Excel mẫu
 locales/           mỗi ngôn ngữ một file JSON
 docs/              tài liệu này, mỗi ngôn ngữ một thư mục
-scripts/           tạo file Excel mẫu
+scripts/           sao lưu cơ sở dữ liệu, tạo file Excel mẫu
 tests/             kiểm thử
 ```
 
@@ -41,3 +41,5 @@ Thêm migration mới vào cuối `migrations` trong `src/db.ts`. Nó tự chạ
 ## Kiểm thử
 
 `bun test` chạy một máy chủ thật ở cổng còn trống với cơ sở dữ liệu tạm, rồi gọi qua HTTP và WebSocket. Trước khi gửi thay đổi, hãy chạy thêm `bun run typecheck`.
+
+GitHub Actions chạy cả hai cho mỗi pull request, rồi khởi động image Docker để kiểm tra. Tag `v*` sẽ phát hành bản mới kèm image.

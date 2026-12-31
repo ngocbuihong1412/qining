@@ -102,7 +102,7 @@ Dùng để tự dựng giao diện tham gia. Không cần khoá API.
 | API | Công dụng |
 | --- | --- |
 | `GET /api/public/rooms/:code` | Thông tin phòng |
-| `POST /api/public/rooms/:code/participants` | Vào phòng với `{"name", "role"}`. Trả về `token` |
+| `POST /api/public/rooms/:code/participants` | Vào phòng với `{"name", "role"}`. Trả về `token`. Mỗi địa chỉ mạng tối đa 300 người một phút |
 | `GET /api/public/rooms/:code/state` | Câu hiện tại. Khi phòng kết thúc có thêm `score` và `results` |
 | `POST /api/public/rooms/:code/answers` | `{"questionId", "choices": ["A"]}` hoặc `{"questionId", "text"}` |
 

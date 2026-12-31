@@ -26,7 +26,15 @@ It is also easy to run: **one process, one SQLite file, no build step.** Your qu
 
 ## Quick start
 
-You need [Bun](https://bun.sh) 1.3 or newer.
+**With Docker**
+
+```sh
+git clone https://github.com/ngocbuihong1412/qining.git
+cd qining
+docker compose up -d
+```
+
+**With [Bun](https://bun.sh)** 1.3 or newer
 
 ```sh
 git clone https://github.com/ngocbuihong1412/qining.git
@@ -37,7 +45,7 @@ bun run start
 
 Open <http://localhost:3000>, create a host account, and write your first question.
 
-**Joining from a phone?** Phones cannot open `localhost`. Start Qining with your computer's network address instead:
+**Joining from a phone?** Phones cannot open `localhost`. Start Qining with your computer's network address instead. With Docker, put `PUBLIC_URL` in a `.env` file. With Bun:
 
 ```sh
 PUBLIC_URL=http://192.168.1.20:3000 bun run start
@@ -71,7 +79,7 @@ The docs are also built into the app, at `/docs`.
 
 | I want to… | Read |
 | --- | --- |
-| Install and configure | [Installation](docs/en/start/installation.md) · [Configuration](docs/en/start/configuration.md) |
+| Install and configure | [Docker](docs/en/start/docker.md) · [Bun](docs/en/start/installation.md) · [Configuration](docs/en/start/configuration.md) |
 | Put it online, back up, upgrade | [Deployment](docs/en/start/deployment.md) |
 | Write quizzes and run rooms | [Quizzes](docs/en/use/quizzes.md) · [Excel](docs/en/use/excel.md) · [Rooms](docs/en/use/rooms.md) · [Results](docs/en/use/results.md) |
 | Connect another system | [REST API](docs/en/develop/rest-api.md) · [Embedding](docs/en/develop/embedding.md) |
@@ -89,7 +97,9 @@ Built with TypeScript, [Hono](https://hono.dev), [Kysely](https://kysely.dev), S
 
 ## Contributing
 
-Bug reports, ideas and translations are welcome. [Open an issue](https://github.com/ngocbuihong1412/qining/issues) before you start on a large change, so nobody does the work twice. To add a language, follow the [translation guide](docs/en/develop/translations.md).
+Bug reports, ideas and translations are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before you open a pull request. To add a language, follow the [translation guide](docs/en/develop/translations.md).
+
+Found a security problem? Please report it privately, as described in [SECURITY.md](SECURITY.md).
 
 ## License
 

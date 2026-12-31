@@ -26,7 +26,15 @@ Cài đặt cũng gọn: **một tiến trình, một file SQLite, không có b�
 
 ## Chạy thử
 
-Cần [Bun](https://bun.sh) 1.3 trở lên.
+**Bằng Docker**
+
+```sh
+git clone https://github.com/ngocbuihong1412/qining.git
+cd qining
+docker compose up -d
+```
+
+**Bằng [Bun](https://bun.sh)** 1.3 trở lên
 
 ```sh
 git clone https://github.com/ngocbuihong1412/qining.git
@@ -37,7 +45,7 @@ bun run start
 
 Mở <http://localhost:3000>, tạo tài khoản người tổ chức và viết câu hỏi đầu tiên.
 
-**Muốn vào bằng điện thoại?** Điện thoại không mở được `localhost`. Hãy chạy Qining với địa chỉ mạng của máy tính:
+**Muốn vào bằng điện thoại?** Điện thoại không mở được `localhost`. Hãy chạy Qining với địa chỉ mạng của máy tính. Với Docker, đặt `PUBLIC_URL` trong file `.env`. Với Bun:
 
 ```sh
 PUBLIC_URL=http://192.168.1.20:3000 bun run start
@@ -71,7 +79,7 @@ Tài liệu cũng có sẵn trong ứng dụng, ở đường dẫn `/docs`.
 
 | Tôi muốn… | Xem |
 | --- | --- |
-| Cài đặt và cấu hình | [Cài đặt](docs/vi/start/installation.md) · [Cấu hình](docs/vi/start/configuration.md) |
+| Cài đặt và cấu hình | [Docker](docs/vi/start/docker.md) · [Bun](docs/vi/start/installation.md) · [Cấu hình](docs/vi/start/configuration.md) |
 | Đưa lên mạng, sao lưu, nâng cấp | [Triển khai](docs/vi/start/deployment.md) |
 | Soạn câu hỏi và mở phòng | [Bộ câu hỏi](docs/vi/use/quizzes.md) · [Excel](docs/vi/use/excel.md) · [Phòng](docs/vi/use/rooms.md) · [Kết quả](docs/vi/use/results.md) |
 | Kết nối với hệ thống khác | [REST API](docs/vi/develop/rest-api.md) · [Nhúng](docs/vi/develop/embedding.md) |
@@ -89,7 +97,9 @@ Viết bằng TypeScript, [Hono](https://hono.dev), [Kysely](https://kysely.dev)
 
 ## Đóng góp
 
-Báo lỗi, ý tưởng và bản dịch đều được hoan nghênh. Với thay đổi lớn, hãy [mở một issue](https://github.com/ngocbuihong1412/qining/issues) trước khi bắt tay vào làm, để không ai làm trùng việc. Muốn thêm ngôn ngữ, xem [hướng dẫn dịch](docs/vi/develop/translations.md).
+Báo lỗi, ý tưởng và bản dịch đều được hoan nghênh. Hãy đọc [CONTRIBUTING.md](CONTRIBUTING.md) trước khi mở pull request. Muốn thêm ngôn ngữ, xem [hướng dẫn dịch](docs/vi/develop/translations.md).
+
+Phát hiện lỗi bảo mật? Vui lòng báo riêng theo hướng dẫn trong [SECURITY.md](SECURITY.md).
 
 ## Giấy phép
 

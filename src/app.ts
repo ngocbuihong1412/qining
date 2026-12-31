@@ -32,8 +32,9 @@ export function createApp(db: DB, config: Config) {
   const adminCsp = csp("'none'")
   const publicCsp = csp(["'self'", ...config.embedOrigins].join(' '))
 
-  const app = new Hono()
+  const app = new Hono<{ Variables: { canRegister: boolean } }>()
   app.use(async (c, next) => {
+    c.set('canRegister', config.allowRegistration)
     await next()
     // Phản hồi nâng cấp WebSocket không có header để ghi thêm.
     if (c.req.path.startsWith('/ws/')) return

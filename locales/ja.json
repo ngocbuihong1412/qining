@@ -340,6 +340,7 @@
   "error.bad_password": "現在のパスワードが正しくありません。",
   "error.too_many": "試行回数が多すぎます。数分待ってからもう一度お試しください。",
   "error.too_large": "送信した内容が大きすぎます。",
+  "error.registration_closed": "このサーバーでは新しいアカウントを作成できません。管理者にお問い合わせください。",
   "error.login_required": "ログインが必要です。",
   "error.not_joined": "このルームに参加していません。",
   "error.origin": "無効なオリジンです。",

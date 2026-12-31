@@ -43,6 +43,7 @@ export function publicLook(c: Context, fallback: Lang = DEFAULT_LANG): Look {
     lang: chosen ?? parseLang(getCookie(c, LANG_COOKIE)) ?? fallback,
     theme: theme === 'light' || theme === 'dark' ? theme : 'system',
     signedIn: !!getCookie(c, LOGIN_COOKIE),
+    canRegister: c.get('canRegister'),
   }
 }
 

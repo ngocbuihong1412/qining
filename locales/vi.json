@@ -340,6 +340,7 @@
   "error.bad_password": "Mật khẩu hiện tại chưa đúng.",
   "error.too_many": "Bạn thử quá nhiều lần. Hãy chờ ít phút rồi thử lại.",
   "error.too_large": "Nội dung gửi lên quá lớn.",
+  "error.registration_closed": "Máy chủ này không nhận tài khoản mới. Hãy hỏi người quản trị.",
   "error.login_required": "Bạn cần đăng nhập.",
   "error.not_joined": "Bạn chưa vào phòng này.",
   "error.origin": "Origin không hợp lệ.",

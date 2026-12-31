@@ -6,7 +6,7 @@
     <a class="button secondary" href="/admin">{{t "docs.open_app"}}</a>
     {{else}}
     <a href="/login">{{t "home.login"}}</a>
-    <a class="button secondary" href="/register">{{t "home.register"}}</a>
+    {{#if canRegister}}<a class="button secondary" href="/register">{{t "home.register"}}</a>{{/if}}
     {{/if}}
   </nav>
   {{> languages}}

@@ -28,6 +28,8 @@ export function apiRoutes({ config, auth, quizzes, rooms, live }: Services) {
   const loginLimit = new RateLimiter(10, 15 * 60_000)
   const passwordLimit = new RateLimiter(10, 15 * 60_000)
   const registerLimit = new RateLimiter(30, 60 * 60_000)
+  // Đủ rộng cho cả hội trường dùng chung một địa chỉ mạng, nhưng chặn được script tạo người tham gia hàng loạt.
+  const joinLimit = new RateLimiter(300, 60_000)
 
   const limitTo = (maxSize: number) =>
     bodyLimit({
@@ -58,6 +60,7 @@ export function apiRoutes({ config, auth, quizzes, rooms, live }: Services) {
   }
 
   api.post('/auth/register', async (c) => {
+    if (!config.allowRegistration) throw new AppError(403, 'error.registration_closed')
     registerLimit.hit(clientIp(c, config))
     const user = await auth.register(await readBody(c, schemas.registerSchema), apiLang(c))
     await signIn(c, user.id)
@@ -91,7 +94,9 @@ export function apiRoutes({ config, auth, quizzes, rooms, live }: Services) {
 
   api.post('/public/rooms/:code/participants', async (c) => {
     const room = await rooms.byCode(c.req.param('code'))
-    return c.json(await rooms.join(room, await readBody(c, schemas.joinSchema)), 201)
+    const input = await readBody(c, schemas.joinSchema)
+    joinLimit.hit(`${clientIp(c, config)}|${room.id}`)
+    return c.json(await rooms.join(room, input), 201)
   })
 
   const participant = async (c: Context) => {

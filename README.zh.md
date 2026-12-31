@@ -26,7 +26,15 @@ Qining 让在场的每个人都能回答。您分享链接或 6 位房间码，�
 
 ## 快速开始
 
-需要 [Bun](https://bun.sh) 1.3 或更高版本。
+**使用 Docker**
+
+```sh
+git clone https://github.com/ngocbuihong1412/qining.git
+cd qining
+docker compose up -d
+```
+
+**使用 [Bun](https://bun.sh)**（1.3 或更高版本）
 
 ```sh
 git clone https://github.com/ngocbuihong1412/qining.git
@@ -37,7 +45,7 @@ bun run start
 
 打开 <http://localhost:3000>，创建主持人账户，写下第一道题。
 
-**想用手机加入？** 手机无法打开 `localhost`。请改用电脑的网络地址启动 Qining：
+**想用手机加入？** 手机无法打开 `localhost`。请改用电脑的网络地址启动 Qining。使用 Docker 时，在 `.env` 文件中设置 `PUBLIC_URL`。使用 Bun 时：
 
 ```sh
 PUBLIC_URL=http://192.168.1.20:3000 bun run start
@@ -71,7 +79,7 @@ PUBLIC_URL=http://192.168.1.20:3000 bun run start
 
 | 我想… | 阅读（英文） |
 | --- | --- |
-| 安装和配置 | [安装](docs/en/start/installation.md) · [配置](docs/en/start/configuration.md) |
+| 安装和配置 | [Docker](docs/en/start/docker.md) · [Bun](docs/en/start/installation.md) · [配置](docs/en/start/configuration.md) |
 | 上线、备份、升级 | [部署](docs/en/start/deployment.md) |
 | 编写题库、主持房间 | [题库](docs/en/use/quizzes.md) · [Excel](docs/en/use/excel.md) · [房间](docs/en/use/rooms.md) · [结果](docs/en/use/results.md) |
 | 连接其他系统 | [REST API](docs/en/develop/rest-api.md) · [嵌入](docs/en/develop/embedding.md) |
@@ -89,7 +97,9 @@ bun run typecheck
 
 ## 参与贡献
 
-欢迎报告问题、提出想法和贡献翻译。如果改动较大，请先[提交 issue](https://github.com/ngocbuihong1412/qining/issues)，避免重复劳动。要添加新的语言，请参阅[翻译指南](docs/en/develop/translations.md)。
+欢迎报告问题、提出想法和贡献翻译。提交 pull request 之前，请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。要添加新的语言，请参阅[翻译指南](docs/en/develop/translations.md)。
+
+发现安全问题？请按照 [SECURITY.md](SECURITY.md) 的说明私下报告。
 
 ## 许可证
 

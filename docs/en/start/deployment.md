@@ -1,5 +1,16 @@
 # Deployment
 
+## Choose how to run it
+
+| | Docker | Bun |
+| --- | --- | --- |
+| Good for | A server you want to set up once | Changing the code, or a server that already has Bun |
+| You install | Docker | Bun and Git |
+| Restarts after a crash or reboot | Yes, already set up | Needs a service manager such as systemd |
+| Guide | [Docker](docker.md) | [Installation](installation.md) |
+
+The rest of this page applies to both, except where it says otherwise.
+
 ## What the host needs
 
 - **A disk that is kept.** All data is in one SQLite file. On platforms with a temporary disk, attach a volume and point `DATABASE_PATH` to it.
@@ -24,7 +35,7 @@ server {
 }
 ```
 
-Start the app with these variables:
+With Docker, put `PUBLIC_URL`, `TRUST_PROXY` and `QINING_PORT` in `.env`, as shown in [Docker](docker.md#settings). With Bun, start the app with these variables:
 
 ```sh
 PUBLIC_URL=https://qining.example.com TRUST_PROXY=true bun run start
@@ -36,13 +47,19 @@ PUBLIC_URL=https://qining.example.com TRUST_PROXY=true bun run start
 
 ## Back up
 
-Stop the app and copy the database file. To back up while the app is running, use the SQLite command line tool, which includes changes that are not yet in the main file:
+This saves a complete copy, even while the app is running:
 
 ```sh
-sqlite3 data/qining.db ".backup 'qining-backup.db'"
+bun run backup qining-backup.db
 ```
 
+Without a file name, the copy goes next to the database, with the date and time in its name. Do not copy `qining.db` by hand while the app is running, because recent changes may still be in another file. For Docker, see [Back up](docker.md#back-up).
+
+To restore, stop the app, delete `qining.db-wal` and `qining.db-shm` if they exist, and put the copy in place of `qining.db`.
+
 ## Upgrade
+
+For Docker, see [Upgrade](docker.md#upgrade). With Bun:
 
 1. Back up the database.
 2. Get the new code with `git pull`, then run `bun install`.
@@ -52,4 +69,4 @@ sqlite3 data/qining.db ".backup 'qining-backup.db'"
 
 ## Open registration
 
-Anyone who can reach the address can create a host account. If the app is only for your organization, put it on an internal network or behind a proxy that asks people to log in. Leave `/p/`, `/public/`, `/api/public/` and `/ws/play/` open if participants come from outside.
+Anyone who can reach the address can create a host account. If the app is only for your organization, [close registration](configuration.md#close-registration) once the hosts have their accounts. You can also put it on an internal network or behind a proxy that asks people to log in. Leave `/p/`, `/public/`, `/api/public/` and `/ws/play/` open if participants come from outside.

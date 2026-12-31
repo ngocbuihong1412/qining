@@ -26,7 +26,15 @@ Qining なら、その場の全員が答えられます。リンクか6文字の
 
 ## クイックスタート
 
-[Bun](https://bun.sh) 1.3 以降が必要です。
+**Docker の場合**
+
+```sh
+git clone https://github.com/ngocbuihong1412/qining.git
+cd qining
+docker compose up -d
+```
+
+**[Bun](https://bun.sh) の場合**（1.3 以降）
 
 ```sh
 git clone https://github.com/ngocbuihong1412/qining.git
@@ -37,7 +45,7 @@ bun run start
 
 <http://localhost:3000> を開き、主催者アカウントを作成して、最初の問題を書いてみましょう。
 
-**スマートフォンから参加するには？** スマートフォンでは `localhost` を開けません。代わりに、パソコンのネットワークアドレスを指定して起動します。
+**スマートフォンから参加するには？** スマートフォンでは `localhost` を開けません。代わりに、パソコンのネットワークアドレスを指定して起動します。Docker では `.env` ファイルに `PUBLIC_URL` を書きます。Bun では次のように実行します。
 
 ```sh
 PUBLIC_URL=http://192.168.1.20:3000 bun run start
@@ -71,7 +79,7 @@ PUBLIC_URL=http://192.168.1.20:3000 bun run start
 
 | 目的 | 読むページ（英語） |
 | --- | --- |
-| インストールと設定 | [インストール](docs/en/start/installation.md) · [設定](docs/en/start/configuration.md) |
+| インストールと設定 | [Docker](docs/en/start/docker.md) · [Bun](docs/en/start/installation.md) · [設定](docs/en/start/configuration.md) |
 | 公開、バックアップ、アップグレード | [デプロイ](docs/en/start/deployment.md) |
 | クイズの作成とルームの進行 | [クイズ](docs/en/use/quizzes.md) · [Excel](docs/en/use/excel.md) · [ルーム](docs/en/use/rooms.md) · [結果](docs/en/use/results.md) |
 | 他のシステムとの連携 | [REST API](docs/en/develop/rest-api.md) · [埋め込み](docs/en/develop/embedding.md) |
@@ -89,7 +97,9 @@ TypeScript、[Hono](https://hono.dev)、[Kysely](https://kysely.dev)、SQLite、
 
 ## コントリビュート
 
-不具合の報告、アイデア、翻訳を歓迎します。大きな変更は、作業の重複を避けるため、着手前に [issue を作成](https://github.com/ngocbuihong1412/qining/issues)してください。言語を追加するには、[翻訳ガイド](docs/en/develop/translations.md)をご覧ください。
+不具合の報告、アイデア、翻訳を歓迎します。プルリクエストを送る前に [CONTRIBUTING.md](CONTRIBUTING.md) をお読みください。言語を追加するには、[翻訳ガイド](docs/en/develop/translations.md)をご覧ください。
+
+セキュリティ上の問題を見つけた場合は、[SECURITY.md](SECURITY.md) の手順に従って非公開で報告してください。
 
 ## ライセンス
 

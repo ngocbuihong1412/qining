@@ -340,6 +340,7 @@
   "error.bad_password": "The current password is not correct.",
   "error.too_many": "Too many attempts. Please wait a few minutes and try again.",
   "error.too_large": "The content you sent is too large.",
+  "error.registration_closed": "This server does not accept new accounts. Ask its administrator.",
   "error.login_required": "You need to log in.",
   "error.not_joined": "You have not joined this room.",
   "error.origin": "Invalid origin.",

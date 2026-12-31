@@ -28,7 +28,19 @@
 
 ## البدء السريع
 
-تحتاج إلى [Bun](https://bun.sh) بالإصدار 1.3 أو أحدث.
+**باستخدام Docker**
+
+</div>
+
+```sh
+git clone https://github.com/ngocbuihong1412/qining.git
+cd qining
+docker compose up -d
+```
+
+<div dir="rtl">
+
+**باستخدام [Bun](https://bun.sh)** بالإصدار 1.3 أو أحدث
 
 </div>
 
@@ -43,7 +55,7 @@ bun run start
 
 افتح <http://localhost:3000>، وأنشئ حساب مضيف، واكتب سؤالك الأول.
 
-**هل تريد الانضمام من الهاتف؟** لا يمكن للهاتف فتح `localhost`. شغّل Qining بعنوان حاسوبك على الشبكة بدلًا من ذلك:
+**هل تريد الانضمام من الهاتف؟** لا يمكن للهاتف فتح `localhost`. شغّل Qining بعنوان حاسوبك على الشبكة بدلًا من ذلك. مع Docker، ضع `PUBLIC_URL` في ملف `.env`. ومع Bun:
 
 </div>
 
@@ -81,7 +93,7 @@ PUBLIC_URL=http://192.168.1.20:3000 bun run start
 
 | أريد أن… | اقرأ (بالإنجليزية) |
 | --- | --- |
-| أثبّت التطبيق وأضبطه | [التثبيت](docs/en/start/installation.md) · [الإعدادات](docs/en/start/configuration.md) |
+| أثبّت التطبيق وأضبطه | [Docker](docs/en/start/docker.md) · [Bun](docs/en/start/installation.md) · [الإعدادات](docs/en/start/configuration.md) |
 | أنشره وأنسخه احتياطيًا وأحدّثه | [النشر](docs/en/start/deployment.md) |
 | أكتب الاختبارات وأدير الغرف | [الاختبارات](docs/en/use/quizzes.md) · [Excel](docs/en/use/excel.md) · [الغرف](docs/en/use/rooms.md) · [النتائج](docs/en/use/results.md) |
 | أربط نظامًا آخر | [REST API](docs/en/develop/rest-api.md) · [التضمين](docs/en/develop/embedding.md) |
@@ -103,7 +115,9 @@ bun run typecheck
 
 ## المساهمة
 
-نرحّب ببلاغات الأخطاء والأفكار والترجمات. قبل البدء في تغيير كبير، [افتح issue](https://github.com/ngocbuihong1412/qining/issues) حتى لا يتكرر العمل نفسه. لإضافة لغة، اتبع [دليل الترجمة](docs/en/develop/translations.md).
+نرحّب ببلاغات الأخطاء والأفكار والترجمات. اقرأ [CONTRIBUTING.md](CONTRIBUTING.md) قبل فتح pull request. لإضافة لغة، اتبع [دليل الترجمة](docs/en/develop/translations.md).
+
+هل وجدت مشكلة أمنية؟ أبلغ عنها بشكل خاص كما هو موضّح في [SECURITY.md](SECURITY.md).
 
 ## الترخيص
 

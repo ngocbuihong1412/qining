@@ -20,7 +20,7 @@ views/             Handlebars templates
 public/            CSS, browser JavaScript, Excel templates
 locales/           one JSON file per language
 docs/              these docs, one folder per language
-scripts/           builds the Excel templates
+scripts/           backs up the database, builds the Excel templates
 tests/             tests
 ```
 
@@ -41,3 +41,5 @@ Add a new migration at the end of `migrations` in `src/db.ts`. It runs automatic
 ## Tests
 
 `bun test` starts a real server on a free port with a temporary database, and calls it over HTTP and WebSocket. Run `bun run typecheck` as well before you send a change.
+
+GitHub Actions runs both on every pull request, then starts the Docker image to check that it works. A `v*` tag publishes a release and its image.

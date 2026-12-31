@@ -26,7 +26,15 @@ L’installation est tout aussi simple : **un seul processus, un seul fichier SQ
 
 ## Démarrage rapide
 
-Il vous faut [Bun](https://bun.sh) 1.3 ou une version plus récente.
+**Avec Docker**
+
+```sh
+git clone https://github.com/ngocbuihong1412/qining.git
+cd qining
+docker compose up -d
+```
+
+**Avec [Bun](https://bun.sh)** 1.3 ou une version plus récente
 
 ```sh
 git clone https://github.com/ngocbuihong1412/qining.git
@@ -37,7 +45,7 @@ bun run start
 
 Ouvrez <http://localhost:3000>, créez un compte animateur et rédigez votre première question.
 
-**Vous voulez participer depuis un téléphone ?** Un téléphone ne peut pas ouvrir `localhost`. Lancez plutôt Qining avec l’adresse réseau de votre ordinateur :
+**Vous voulez participer depuis un téléphone ?** Un téléphone ne peut pas ouvrir `localhost`. Lancez plutôt Qining avec l’adresse réseau de votre ordinateur. Avec Docker, indiquez `PUBLIC_URL` dans un fichier `.env`. Avec Bun :
 
 ```sh
 PUBLIC_URL=http://192.168.1.20:3000 bun run start
@@ -71,7 +79,7 @@ La documentation existe en anglais et en vietnamien. Elle est aussi incluse dans
 
 | Je veux… | À lire (en anglais) |
 | --- | --- |
-| Installer et configurer | [Installation](docs/en/start/installation.md) · [Configuration](docs/en/start/configuration.md) |
+| Installer et configurer | [Docker](docs/en/start/docker.md) · [Bun](docs/en/start/installation.md) · [Configuration](docs/en/start/configuration.md) |
 | Mettre en ligne, sauvegarder, mettre à jour | [Déploiement](docs/en/start/deployment.md) |
 | Rédiger des quiz et animer des salles | [Quiz](docs/en/use/quizzes.md) · [Excel](docs/en/use/excel.md) · [Salles](docs/en/use/rooms.md) · [Résultats](docs/en/use/results.md) |
 | Connecter un autre système | [API REST](docs/en/develop/rest-api.md) · [Intégration](docs/en/develop/embedding.md) |
@@ -89,7 +97,9 @@ bun run typecheck
 
 ## Contribuer
 
-Signalements de bugs, idées et traductions sont les bienvenus. Avant une modification importante, [ouvrez une issue](https://github.com/ngocbuihong1412/qining/issues) pour éviter que deux personnes fassent le même travail. Pour ajouter une langue, suivez le [guide de traduction](docs/en/develop/translations.md).
+Signalements de bugs, idées et traductions sont les bienvenus. Lisez [CONTRIBUTING.md](CONTRIBUTING.md) avant d’ouvrir une pull request. Pour ajouter une langue, suivez le [guide de traduction](docs/en/develop/translations.md).
+
+Vous avez trouvé une faille de sécurité ? Signalez-la en privé, comme indiqué dans [SECURITY.md](SECURITY.md).
 
 ## Licence
 

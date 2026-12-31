@@ -102,7 +102,7 @@ Use these to build your own participant screen. They need no API key.
 | Endpoint | Use |
 | --- | --- |
 | `GET /api/public/rooms/:code` | Room information |
-| `POST /api/public/rooms/:code/participants` | Join with `{"name", "role"}`. Returns a `token` |
+| `POST /api/public/rooms/:code/participants` | Join with `{"name", "role"}`. Returns a `token`. At most 300 people per minute from one network address |
 | `GET /api/public/rooms/:code/state` | Current question. After the room ends, also `score` and `results` |
 | `POST /api/public/rooms/:code/answers` | `{"questionId", "choices": ["A"]}` or `{"questionId", "text"}` |
 

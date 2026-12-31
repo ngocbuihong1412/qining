@@ -340,6 +340,7 @@
   "error.bad_password": "Le mot de passe actuel est incorrect.",
   "error.too_many": "Trop de tentatives. Patientez quelques minutes puis réessayez.",
   "error.too_large": "Le contenu envoyé est trop volumineux.",
+  "error.registration_closed": "Ce serveur n’accepte pas de nouveaux comptes. Contactez son administrateur.",
   "error.login_required": "Vous devez vous connecter.",
   "error.not_joined": "Vous n’avez pas rejoint cette salle.",
   "error.origin": "Origine non valide.",

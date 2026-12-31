@@ -1,0 +1,11 @@
+*
+!package.json
+!bun.lock
+!LICENSE
+!src
+!views
+!public
+!locales
+!docs
+docs/images
+!scripts/backup.ts
