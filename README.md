@@ -1,30 +1,104 @@
-# Qining
+<div align="center">
 
-Bộ câu hỏi phản ứng nhanh cho buổi họp và lớp học trực tuyến. Người tổ chức soạn câu hỏi, mở phòng rồi gửi link. Mọi người vào bằng tên và chức vụ, không cần tài khoản, và cùng trả lời từng câu theo nhịp của người tổ chức.
+# Qining.
 
-## Chạy
+**Ask a question. Watch the whole room answer.**
 
-Cần [Bun](https://bun.sh) 1.3 trở lên.
+Live quizzes for meetings and classrooms, on your own server.
+No participant accounts. No app to install.
+
+[Quick start](#quick-start) · [Features](#features) · [Docs](docs/en/README.md)
+
+**English** · [Tiếng Việt](README.vi.md) · [Français](README.fr.md) · [日本語](README.ja.md) · [简体中文](README.zh.md) · [العربية](README.ar.md)
+
+<img src="docs/images/hero-en-light.webp" width="49%" alt="The host screen during a question, next to a participant's phone (light theme)">
+<img src="docs/images/hero-en-dark.webp" width="49%" alt="The host screen during a question, next to a participant's phone (dark theme)">
+
+</div>
+
+## Why Qining?
+
+"Any questions?" Silence. Everyone has been there.
+
+Qining gives everyone in the room a way to answer. You share a link or a six-character code, people type their name and role, and answers appear on your screen as they arrive.
+
+It is also easy to run: **one process, one SQLite file, no build step.** Your questions and results stay on your server.
+
+## Quick start
+
+You need [Bun](https://bun.sh) 1.3 or newer.
 
 ```sh
+git clone https://github.com/ngocbuihong1412/qining.git
+cd qining
 bun install
-bun run dev     # phát triển, tự nạp lại
-bun run start   # chạy thật
-bun test
+bun run start
 ```
 
-Mở http://localhost:3000. Dữ liệu nằm trong một file SQLite, bảng được tạo tự động ở lần chạy đầu.
+Open <http://localhost:3000>, create a host account, and write your first question.
 
-## Tài liệu
+**Joining from a phone?** Phones cannot open `localhost`. Start Qining with your computer's network address instead:
 
-Tài liệu nằm trong thư mục `docs/` và được hiển thị ngay trong ứng dụng, ở đường dẫn `/docs`:
+```sh
+PUBLIC_URL=http://192.168.1.20:3000 bun run start
+```
 
-- Cài đặt: [biến môi trường](docs/vi/start/configuration.md), [triển khai, sao lưu, nâng cấp](docs/vi/start/deployment.md)
-- Sử dụng: [soạn câu hỏi](docs/vi/use/quizzes.md), [nhập từ Excel](docs/vi/use/excel.md), [điều khiển phòng](docs/vi/use/rooms.md), [cấu hình và ngôn ngữ](docs/vi/use/settings.md)
-- Phát triển: [kiến trúc](docs/vi/develop/architecture.md), [REST API](docs/vi/develop/rest-api.md), [bản dịch và tài liệu](docs/vi/develop/translations.md)
+Ready for the internet? See [Deployment](docs/en/start/deployment.md).
 
-English documentation: [docs/en](docs/en/README.md).
+## How it works
 
-## Giấy phép
+1. **Write** a quiz in the editor, or import one from Excel.
+2. **Open a room** and share the link or code.
+3. **Run it live.** Move on when you are ready, or let the timer do it.
+4. **Review** the results, then download them as CSV.
 
-FSL-1.1-MIT. Font Be Vietnam Pro theo giấy phép SIL OFL (`public/fonts/OFL.txt`).
+## Features
+
+| | |
+| --- | --- |
+| **Three question types** | Single choice, multiple choice and open answers |
+| **Anonymous or identified** | Choose for each room. In anonymous rooms, the database does not store who gave which answer |
+| **Your pace** | Move on by hand, or set a timer from 5 to 600 seconds |
+| **Live results** | See answers arrive while the question is still open |
+| **Excel import** | Fill in a template and create several quizzes at once |
+| **Six languages** | English, Vietnamese, French, Japanese, Chinese and Arabic, including right-to-left layout |
+| **Light and dark** | Follows the device, or your own choice |
+| **Fits your tools** | REST API, and rooms you can embed in an intranet or learning system |
+
+## Documentation
+
+The docs are also built into the app, at `/docs`.
+
+| I want to… | Read |
+| --- | --- |
+| Install and configure | [Installation](docs/en/start/installation.md) · [Configuration](docs/en/start/configuration.md) |
+| Put it online, back up, upgrade | [Deployment](docs/en/start/deployment.md) |
+| Write quizzes and run rooms | [Quizzes](docs/en/use/quizzes.md) · [Excel](docs/en/use/excel.md) · [Rooms](docs/en/use/rooms.md) · [Results](docs/en/use/results.md) |
+| Connect another system | [REST API](docs/en/develop/rest-api.md) · [Embedding](docs/en/develop/embedding.md) |
+| Understand the code | [Architecture](docs/en/develop/architecture.md) |
+
+## Development
+
+```sh
+bun run dev        # restarts when source files change
+bun test
+bun run typecheck
+```
+
+Built with TypeScript, [Hono](https://hono.dev), [Kysely](https://kysely.dev), SQLite and Handlebars. The browser code is plain JavaScript.
+
+## Contributing
+
+Bug reports, ideas and translations are welcome. [Open an issue](https://github.com/ngocbuihong1412/qining/issues) before you start on a large change, so nobody does the work twice. To add a language, follow the [translation guide](docs/en/develop/translations.md).
+
+## License
+
+Qining is source-available under [FSL-1.1-MIT](LICENSE).
+
+- **You can** use it for free, including inside your company, and change it to suit you.
+- **You cannot** sell it, or offer it as a product or service that competes with Qining.
+- **Two years** after each version is released, that version becomes available under the MIT license.
+
+This is a summary. The [LICENSE](LICENSE) file is what applies.
+
+The Be Vietnam Pro font is licensed under the [SIL Open Font License](public/fonts/OFL.txt).
