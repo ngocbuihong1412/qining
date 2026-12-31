@@ -1,4 +1,5 @@
-<main class="narrow center-page">
-  <h1>{{message}}</h1>
-  <p><a href="/">{{t "error.home"}}</a></p>
+{{> public-header}}
+<main class="page public error-page">
+  {{> head eyebrow=(t "error.eyebrow" n=status) title=title text=message}}
+  <p><a class="button primary" href="/">{{t "error.home"}}</a></p>
 </main>

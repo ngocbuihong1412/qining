@@ -1,3 +1,7 @@
-<h1 dir="auto">{{room.title}}</h1>
-<p class="big-line">{{t "play.welcome" name=name}}</p>
-<p class="muted">{{t "play.wait"}}</p>
+{{> head eyebrow=(t "play.room" code=(roomCode room.code)) title=(t "play.waiting") focus=true}}
+<p class="sub">{{t "play.welcome" name=name}} {{t "play.wait"}}</p>
+<div class="card tint">
+  <p><span class="pill">{{t "dashboard.waiting"}}</span></p>
+  <h2 dir="auto">{{room.title}}</h2>
+  <p class="sub">{{t "play.keep_open"}}</p>
+</div>

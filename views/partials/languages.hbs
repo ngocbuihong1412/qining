@@ -1,3 +1,6 @@
-<nav class="languages" aria-label="{{t "nav.languages"}}">
-  {{#each languages}}<a href="?lang={{code}}" lang="{{code}}" hreflang="{{code}}"{{#if current}} aria-current="true"{{/if}}>{{name}}</a>{{/each}}
-</nav>
+<details class="language">
+  <summary aria-label="{{t "nav.languages"}}">{{#each languages}}{{#if current}}{{name}}{{/if}}{{/each}}</summary>
+  <nav aria-label="{{t "nav.languages"}}">
+    {{#each languages}}<a href="?lang={{code}}" lang="{{code}}" hreflang="{{code}}" data-lang="{{code}}"{{#if current}} aria-current="true"{{/if}}>{{name}}</a>{{/each}}
+  </nav>
+</details>

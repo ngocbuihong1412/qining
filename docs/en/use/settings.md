@@ -23,7 +23,7 @@ Questions and answers are shown exactly as you wrote them. Qining does not trans
 
 ### What participants see
 
-A participant first sees the language the host had when the room was opened. They can choose another one at the bottom of the page, and the browser remembers it.
+A participant first sees the language the host had when the room was opened. They can choose another one in the menu at the top of the page, and the browser remembers it.
 
 To send a link in a certain language, add `?lang=` and the code, for example `https://qining.example.com/p/ABC234?lang=fr`. The codes `jp` and `cn` also work for Japanese and Chinese.
 

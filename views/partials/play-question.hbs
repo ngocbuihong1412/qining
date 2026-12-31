@@ -1,14 +1,28 @@
-{{> question-head text=question.text}}
+{{> play-progress}}
 {{#if mine}}
-<div class="sent"><strong>{{t "play.sent"}}</strong><p dir="auto">{{mine.label}}</p></div>
-<p class="muted">{{#if showAnswers}}{{t "play.sent_reveal"}}{{else}}{{t "play.sent_end"}}{{/if}}</p>
+{{#if showAnswers}}
+{{> head eyebrow=(t "play.recorded") title=(t "play.sent") text=(t "play.sent_reveal") focus=true}}
 {{else}}
-<form id="answer" data-question-id="{{question.id}}">
-  <p class="muted" id="how">{{t typeKey}}. {{t "play.once"}}</p>
+{{> head eyebrow=(t "play.recorded") title=(t "play.sent") text=(t "play.sent_end") focus=true}}
+{{/if}}
+<div class="card tint">
+  <p class="card-label check-mark">{{t "play.your_answer"}}: <bdi>{{mine.label}}</bdi></p>
+  <p class="sub" dir="auto">{{question.text}}</p>
+</div>
+{{else}}
+<form class="fields" id="answer" data-question-id="{{question.id}}">
+  <div class="prompt">
+    <h1 class="question" tabindex="-1" dir="auto">{{question.text}}</h1>
+    <p class="sub" id="how">{{t typeKey}}. {{t "play.once"}}</p>
+  </div>
+  <p class="card low" data-clock-low hidden></p>
   {{#if (eq question.type "open")}}
-  <textarea name="text" rows="5" maxlength="1000" required aria-label="{{t "play.your_answer"}}" aria-describedby="how" dir="auto"></textarea>
+  <div class="field">
+    <label for="text">{{t "play.your_answer"}}</label>
+    <textarea id="text" name="text" rows="3" maxlength="1000" required placeholder="{{t "play.placeholder"}}" aria-describedby="how" dir="auto"></textarea>
+  </div>
   {{else}}
-  <fieldset class="options pick" aria-describedby="how">
+  <fieldset class="pick" aria-describedby="how">
     <legend class="visually-hidden">{{question.text}}</legend>
     {{#each question.options}}
     <label><input type="{{#if (eq ../question.type "single")}}radio{{else}}checkbox{{/if}}" name="choice" value="{{id}}"><span class="letter">{{id}}</span><span dir="auto">{{text}}</span></label>
@@ -16,6 +30,6 @@
   </fieldset>
   {{/if}}
   <p class="error" data-error role="alert" hidden></p>
-  <button class="primary big">{{t "play.submit"}}</button>
+  <div class="dock"><button class="primary">{{t "play.submit"}}</button></div>
 </form>
 {{/if}}

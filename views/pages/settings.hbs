@@ -1,24 +1,27 @@
-<main class="page account">
-  <h1>{{t "settings.title"}}</h1>
-  <form id="settings">
-    <fieldset class="card">
-      <legend class="card-title">{{t "settings.theme"}}</legend>
-      <label class="choice"><input type="radio" name="theme" value="system" {{#if (eq settings.theme "system")}}checked{{/if}}><span><b>{{t "settings.theme_system"}}</b><small>{{t "settings.theme_system_hint"}}</small></span></label>
-      <label class="choice"><input type="radio" name="theme" value="light" {{#if (eq settings.theme "light")}}checked{{/if}}><span><b>{{t "settings.theme_light"}}</b><small>{{t "settings.theme_light_hint"}}</small></span></label>
-      <label class="choice"><input type="radio" name="theme" value="dark" {{#if (eq settings.theme "dark")}}checked{{/if}}><span><b>{{t "settings.theme_dark"}}</b><small>{{t "settings.theme_dark_hint"}}</small></span></label>
-    </fieldset>
-    <div class="card stack">
-      <label class="card-title" for="language">{{t "settings.language"}}</label>
-      <select id="language" name="language" aria-describedby="language-hint">
-        {{#each languages}}<option value="{{code}}" lang="{{code}}" {{#if current}}selected{{/if}}>{{name}}</option>{{/each}}
-      </select>
-      <p class="hint" id="language-hint">{{t "settings.language_hint"}}</p>
-    </div>
-    <div class="card stack">
-      <h2 class="card-title">{{t "settings.rooms"}}</h2>
-      <label for="max-participants">{{t "settings.max_participants"}}</label>
-      <input class="number" id="max-participants" name="maxParticipants" type="number" value="{{settings.maxParticipants}}" min="1" max="{{maxParticipants}}" required aria-describedby="limit-hint">
-      <p class="hint" id="limit-hint">{{t "settings.max_participants_hint"}}</p>
+<main class="page w-780">
+  {{> head eyebrow=(t "nav.workspace") crumb=(t "settings.eyebrow") title=title text=(t "settings.text")}}
+  <form id="settings" class="sections">
+    <div class="card">
+      <fieldset class="choice">
+        <legend>{{t "settings.theme"}}</legend>
+        <div class="segmented">
+          <label><input type="radio" name="theme" value="system" {{#if (eq settings.theme "system")}}checked{{/if}}><span>{{t "settings.theme_system"}}</span></label>
+          <label><input type="radio" name="theme" value="light" {{#if (eq settings.theme "light")}}checked{{/if}}><span>{{t "settings.theme_light"}}</span></label>
+          <label><input type="radio" name="theme" value="dark" {{#if (eq settings.theme "dark")}}checked{{/if}}><span>{{t "settings.theme_dark"}}</span></label>
+        </div>
+      </fieldset>
+      <div class="field">
+        <label for="language">{{t "settings.language"}}</label>
+        <select id="language" name="language" aria-describedby="language-hint">
+          {{#each languages}}<option value="{{code}}" lang="{{code}}" {{#if current}}selected{{/if}}>{{name}}</option>{{/each}}
+        </select>
+        <p class="hint" id="language-hint">{{t "settings.language_hint"}}</p>
+      </div>
+      <div class="field">
+        <label for="max-participants">{{t "settings.max_participants"}}</label>
+        <input id="max-participants" name="maxParticipants" type="number" value="{{settings.maxParticipants}}" min="1" max="{{maxParticipants}}" required aria-describedby="limit-hint">
+        <p class="hint" id="limit-hint">{{t "settings.max_participants_hint"}}</p>
+      </div>
     </div>
     <p class="error" data-error role="alert" hidden></p>
     <div class="actions"><button class="primary">{{t "settings.save"}}</button></div>

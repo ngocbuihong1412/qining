@@ -1,12 +1,14 @@
 // @ts-check
 import { t } from './i18n.js'
 
-// Màn hình nhỏ: mục lục thu gọn sẵn để thấy ngay nội dung.
+// Màn hình nhỏ: mục lục thu gọn sẵn để thấy ngay nội dung. Trang kết quả tìm kiếm không có mục lục.
 const menu = document.querySelector('[data-menu]')
 const narrow = matchMedia('(max-width: 800px)')
-const syncMenu = () => (menu.open = !narrow.matches)
-narrow.addEventListener('change', syncMenu)
-syncMenu()
+if (menu) {
+  const syncMenu = () => (menu.open = !narrow.matches)
+  narrow.addEventListener('change', syncMenu)
+  syncMenu()
+}
 
 for (const pre of document.querySelectorAll('.markdown pre')) {
   const button = document.createElement('button')

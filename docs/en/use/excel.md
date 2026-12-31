@@ -4,10 +4,10 @@ Prepare questions in Excel, then create several quizzes at once.
 
 ## Steps
 
-1. On the **Quizzes** page, choose **Import from Excel**.
+1. On the **Quizzes** page, choose **Import Excel**.
 2. Download the template. It is in the language you use in the app.
 3. Replace the examples with your questions, and save the file as `.xlsx`.
-4. Choose the file and select **Import**.
+4. Select **Choose Excel file**, pick your file, then select **Import**.
 
 > Importing always creates new quizzes. It never changes or replaces the ones you already have, even when the titles are the same. Importing the same file twice creates two copies.
 

@@ -1,65 +1,36 @@
 <main class="page">
-  <div class="page-head">
-    <h1>{{t "dashboard.title"}}</h1>
-    <div class="actions">
-      <button type="button" class="secondary" data-import>{{t "import.button"}}</button>
-      <a class="button primary" href="/admin/quizzes/new">{{t "dashboard.new"}}</a>
+  {{#> head eyebrow=(t "nav.workspace") crumb=title title=title text=(t "dashboard.text")}}
+  <a class="button secondary" href="/admin/import">{{t "import.button"}}</a>
+  <a class="button primary" href="/admin/quizzes/new">{{t "dashboard.new"}}</a>
+  {{/head}}
+  <section class="card">
+    {{#if quizzes.length}}
+    <div class="section-head">
+      <h2>{{t "dashboard.library"}}</h2>
+      <p class="sub">{{t "dashboard.count" n=quizzes.length}}</p>
     </div>
-  </div>
-  {{#if quizzes.length}}
-  <ul class="rows">
-    {{#each quizzes}}
-    <li>
-      <a class="row-main" href="/admin/quizzes/{{id}}">
-        <strong dir="auto">{{title}}</strong>
-        <span class="muted">{{t "dashboard.quiz_meta" n=questionCount}} {{time updatedAt}}</span>
-      </a>
-      <button type="button" class="link danger" data-delete="/api/quizzes/{{id}}" data-title="{{t "dashboard.delete_quiz"}}" data-confirm="{{t "dashboard.delete_quiz_text" title=title}}">{{t "common.delete"}}</button>
-    </li>
-    {{/each}}
-  </ul>
-  {{else}}
-  <p class="empty">{{t "dashboard.empty"}}</p>
-  {{/if}}
-
-  {{#if rooms.length}}
-  <h2>{{t "dashboard.rooms"}}</h2>
-  <ul class="rows">
-    {{#each rooms}}
-    <li>
-      <a class="row-main" href="/admin/rooms/{{id}}">
-        <strong dir="auto">{{title}}</strong>
-        <span class="muted">{{t "dashboard.room_meta" code=code n=participantCount max=maxParticipants tracking=trackingLabel}} {{time createdAt}}</span>
-      </a>
-      {{#if ended}}<span class="tag">{{t "dashboard.ended"}}</span>{{else if waiting}}<span class="tag wait">{{t "dashboard.waiting"}}</span>{{else}}<span class="tag live">{{t "dashboard.live"}}</span>{{/if}}
-      <button type="button" class="link danger" data-delete="/api/rooms/{{id}}" data-title="{{t "dashboard.delete_room" code=code}}" data-confirm="{{t "dashboard.delete_room_text" title=title}}">{{t "common.delete"}}</button>
-    </li>
-    {{/each}}
-  </ul>
-  {{/if}}
+    <ul class="rows">
+      {{#each quizzes}}
+      <li>
+        <span class="row-number">{{pad (inc @index)}}</span>
+        <div class="row-main">
+          <h3 dir="auto">{{title}}</h3>
+          <p class="hint">{{t "dashboard.quiz_meta" n=questionCount}} {{time updatedAt}}</p>
+        </div>
+        <div class="actions">
+          <a class="button ghost" href="/admin/quizzes/{{id}}">{{t "dashboard.edit"}}</a>
+          <a class="button secondary" href="/admin/quizzes/{{id}}/room">{{t "editor.open_room"}}</a>
+          <button type="button" class="danger" data-delete="/api/quizzes/{{id}}" data-title="{{t "dashboard.delete_quiz"}}" data-confirm="{{t "dashboard.delete_quiz_text" title=title}}">{{t "common.delete"}}</button>
+        </div>
+      </li>
+      {{/each}}
+    </ul>
+    {{else}}
+    <div class="section-head">
+      <h2>{{t "dashboard.empty_title"}}</h2>
+      <p class="sub">{{t "dashboard.empty"}}</p>
+    </div>
+    <p><a class="button primary" href="/admin/quizzes/new">{{t "dashboard.new"}}</a></p>
+    {{/if}}
+  </section>
 </main>
-
-<dialog id="import-dialog" aria-labelledby="import-title">
-  <form class="stack">
-    <h2 id="import-title">{{t "import.title"}}</h2>
-    <div class="stack" data-import-form>
-      <ol class="steps">
-        <li>
-          <p>{{t "import.step_template"}}</p>
-          <a class="button secondary" href="{{templateUrl}}" download>{{t "import.download"}}</a>
-        </li>
-        <li>
-          <p id="import-hint">{{t "import.step_upload"}}</p>
-          <input type="file" name="file" required accept=".xlsx" aria-label="{{t "import.file"}}" aria-describedby="import-hint">
-        </li>
-      </ol>
-      <div class="error" role="alert"><p data-error hidden></p><ul class="problems" data-problems dir="auto"></ul></div>
-      <div class="actions"><button type="button" class="secondary" data-close>{{t "common.cancel"}}</button><button class="primary">{{t "import.submit"}}</button></div>
-    </div>
-    <div class="stack" data-import-done hidden>
-      <p role="status">{{t "import.done"}}</p>
-      <ul class="rows" data-created></ul>
-      <div class="actions"><button type="button" class="primary" data-reload>{{t "import.view"}}</button></div>
-    </div>
-  </form>
-</dialog>

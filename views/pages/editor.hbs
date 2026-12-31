@@ -1,53 +1,37 @@
 <main class="page">
-  <form id="editor" data-quiz-id="{{quiz.id}}" novalidate>
-    <div class="page-head sticky">
-      <a href="/admin">{{t "common.back"}}</a>
+  <form id="editor" class="sections" data-quiz-id="{{quiz.id}}" novalidate>
+    <div class="page-head">
+      <div class="heading">
+        <p class="eyebrow">{{t "nav.workspace"}} / {{t "editor.eyebrow"}}</p>
+        <h1 class="visually-hidden">{{t "editor.eyebrow"}}</h1>
+        <textarea name="title" class="title-input" rows="1" maxlength="150" aria-label="{{t "editor.title"}}" placeholder="{{t "editor.title"}}" dir="auto">{{quiz.title}}</textarea>
+        <input name="description" class="description-input" value="{{quiz.description}}" maxlength="500" aria-label="{{t "editor.description"}}" placeholder="{{t "editor.description"}} {{t "common.optional"}}" dir="auto">
+      </div>
       <div class="actions">
-        <span class="muted" data-save-state role="status"></span>
-        <button class="secondary">{{t "common.save"}}</button>
-        <button type="button" class="primary" data-open-room>{{t "editor.open_room"}}</button>
+        <span class="hint" data-save-state role="status"></span>
+        <a class="button ghost" href="/admin">{{t "common.back_to_quizzes"}}</a>
+        <button type="button" class="secondary" data-open-room>{{t "editor.open_room"}}</button>
+        <button class="primary" data-save>{{t "editor.save"}}</button>
       </div>
     </div>
-    <label for="title">{{t "editor.title"}}</label>
-    <input id="title" name="title" class="title-input" value="{{quiz.title}}" maxlength="150" placeholder="{{t "editor.title_placeholder"}}" dir="auto">
-    <label for="description">{{t "editor.description"}} <span class="muted">{{t "common.optional"}}</span></label>
-    <input id="description" name="description" value="{{quiz.description}}" maxlength="500" dir="auto">
-    <ol id="questions">{{#each quiz.questions}}{{> question-editor}}{{/each}}</ol>
-    <div class="add-question">
-      <span>{{t "editor.add"}}</span>
-      <button type="button" class="secondary" data-add="single">{{t "editor.single"}}</button>
-      <button type="button" class="secondary" data-add="multiple">{{t "editor.multiple"}}</button>
-      <button type="button" class="secondary" data-add="open">{{t "editor.open"}}</button>
+    <div class="editor-columns">
+      <section class="card">
+        <div class="section-head">
+          <h2>{{t "editor.questions"}}</h2>
+          <p class="sub" data-question-count></p>
+        </div>
+        <ol class="question-list" id="question-list"></ol>
+        <div class="actions">
+          <button type="button" class="primary" data-add>{{t "editor.add"}}</button>
+          <button type="button" class="secondary square" data-move="-1" aria-label="{{t "editor.up"}}">↑</button>
+          <button type="button" class="secondary square" data-move="1" aria-label="{{t "editor.down"}}">↓</button>
+        </div>
+        <p class="hint">{{t "editor.reorder"}}</p>
+      </section>
+      <ol id="questions">{{#each quiz.questions}}{{> question-editor}}{{/each}}</ol>
     </div>
   </form>
 </main>
 
 <template id="question-template">{{> question-editor type="single"}}</template>
 <template id="option-template">{{> option-editor}}</template>
-
-<dialog id="room-dialog" aria-labelledby="room-title">
-  <form class="stack">
-    <h2 id="room-title">{{t "editor.open_room"}}</h2>
-    <fieldset>
-      <legend>{{t "room.tracking"}}</legend>
-      <label class="choice"><input type="radio" name="tracking" value="anonymous"><span><b>{{t "room.anonymous"}}</b><small>{{t "room.anonymous_hint"}}</small></span></label>
-      <label class="choice"><input type="radio" name="tracking" value="identified" checked><span><b>{{t "room.identified"}}</b><small>{{t "room.identified_hint"}}</small></span></label>
-    </fieldset>
-    <fieldset>
-      <legend>{{t "room.advance"}}</legend>
-      <label class="choice"><input type="radio" name="advance" value="manual" checked><span><b>{{t "room.manual"}}</b><small>{{t "room.manual_hint"}}</small></span></label>
-      <label class="choice"><input type="radio" name="advance" value="auto"><span><b>{{t "room.auto"}}</b><small>{{t "room.auto_hint"}}</small></span></label>
-      <label class="seconds" hidden>{{t "room.seconds"}} <input type="number" name="seconds" value="60" min="5" max="600" step="5" required> {{t "common.seconds"}}</label>
-    </fieldset>
-    <fieldset>
-      <legend>{{t "room.answers"}}</legend>
-      <label class="choice"><input type="checkbox" name="showAnswers"><span><b>{{t "room.show_answers"}}</b><small>{{t "room.show_answers_hint"}}</small></span></label>
-    </fieldset>
-    <label for="room-limit">{{t "room.limit"}}</label>
-    <input class="number" id="room-limit" name="maxParticipants" type="number" value="{{roomLimit}}" min="1" max="{{maxParticipants}}" required aria-describedby="room-limit-hint">
-    <p class="hint" id="room-limit-hint">{{t "room.limit_hint" max=maxParticipants}}</p>
-    <p class="hint">{{t "room.locked"}}</p>
-    <p class="error" data-error role="alert" hidden></p>
-    <div class="actions"><button type="button" class="secondary" data-close>{{t "common.cancel"}}</button><button class="primary">{{t "editor.open_room"}}</button></div>
-  </form>
-</dialog>

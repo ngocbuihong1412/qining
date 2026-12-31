@@ -1,14 +1,13 @@
-<h2>{{t "summary.title"}}</h2>
-<div class="controls final">
-  {{#if questions.length}}<a class="button primary" href="/api/rooms/{{room.id}}/results.csv">{{t "summary.csv"}}</a>{{/if}}
-  <a href="/admin">{{t "summary.back"}}</a>
-</div>
+{{#> head eyebrow=room.title crumb=(t "summary.eyebrow") title=(t "summary.title") focus=true}}
+{{#if questions.length}}<a class="button secondary" href="/api/rooms/{{room.id}}/results.csv">{{t "summary.csv"}}</a>{{/if}}
+<a class="button primary" href="/admin">{{t "common.back_to_quizzes"}}</a>
+{{/head}}
+<p class="sub lobby-meta"><bdi>{{roomCode room.code}}</bdi> · {{time room.created_at}} · {{#if identified}}{{t "room.identified"}}{{else}}{{t "room.anonymous"}}{{/if}}</p>
 <dl class="stats">
-  <div><dt>{{t "summary.participants"}}</dt><dd><bdi>{{joined}}/{{room.max_participants}}</bdi></dd></div>
-  <div><dt>{{t "summary.asked"}}</dt><dd><bdi>{{questions.length}}/{{total}}</bdi></dd></div>
+  <div class="card"><dt>{{t "summary.participants"}}</dt><dd>{{joined}}</dd><dd class="hint">{{t "summary.limit" n=room.max_participants}}</dd></div>
+  <div class="card"><dt>{{t "summary.received"}}</dt><dd>{{received}}</dd><dd class="hint">{{t "summary.across" n=questions.length total=total}}</dd></div>
   {{#if graded}}
-  <div><dt>{{t "summary.correct_rate"}}</dt><dd>{{#if gradedAnswers}}{{correctPercent}}%{{else}}–{{/if}}</dd></div>
-  <div><dt>{{t "summary.correct_answers"}}</dt><dd><bdi>{{correct}}/{{gradedAnswers}}</bdi></dd></div>
+  <div class="card"><dt>{{t "summary.correct_rate"}}</dt><dd>{{#if gradedAnswers}}{{correctPercent}}%{{else}}–{{/if}}</dd><dd class="hint">{{t "summary.of_graded" n=correct total=gradedAnswers}}</dd></div>
   {{/if}}
 </dl>
 
@@ -24,89 +23,84 @@
 {{/if}}
 
 {{#if person}}
-<section class="board" aria-labelledby="person-title">
-  <div class="board-head">
-    <h3 id="person-title"><bdi>{{person.name}}</bdi> <bdi class="muted">{{person.role}}</bdi></h3>
-    <a href="/admin/rooms/{{room.id}}">{{t "summary.see_everyone"}}</a>
+<section class="card" aria-labelledby="person-title">
+  <div class="section-head">
+    <h2 id="person-title"><bdi>{{person.name}}</bdi></h2>
+    <p class="sub"><bdi>{{person.role}}</bdi> · {{#if graded}}<span class="ok">{{t "common.n_correct" n=person.correct}}</span> · <span class="no">{{t "common.n_wrong" n=person.wrong}}</span> · {{/if}}{{t "common.n_unanswered" n=person.unanswered}}</p>
   </div>
-  <p>{{#if graded}}<span class="ok">{{t "common.n_correct" n=person.correct}}</span> · <span class="no">{{t "common.n_wrong" n=person.wrong}}</span> · {{/if}}{{t "common.n_unanswered" n=person.unanswered}}</p>
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>{{t "summary.question"}}</th><th>{{t "summary.answered"}}</th><th>{{t "common.correct_answer"}}</th><th>{{t "common.result"}}</th></tr></thead>
-      <tbody>
-        {{#each person.answers}}
-        <tr>
-          <td><span class="muted">{{t "common.question_n" n=number}}</span><div dir="auto">{{text}}</div></td>
-          <td>{{#if answered}}{{#if isOpen}}<bdi>{{answer}}</bdi>{{else}}{{#each chosen}}<div>{{id}}. <bdi>{{text}}</bdi></div>{{/each}}{{/if}}{{else}}<span class="muted">{{t "common.unanswered"}}</span>{{/if}}</td>
-          <td>{{#if hasKey}}{{#each key}}<div>{{id}}. <bdi>{{text}}</bdi></div>{{/each}}{{else}}<span class="muted">{{t "summary.not_graded"}}</span>{{/if}}</td>
-          <td>{{#if (eq correct true)}}<span class="ok">{{t "common.correct"}}</span>{{else if (eq correct false)}}<span class="no">{{t "common.wrong"}}</span>{{else}}<span class="muted">–</span>{{/if}}</td>
-        </tr>
-        {{/each}}
-      </tbody>
-    </table>
-  </div>
+  <table class="stacked">
+    <thead><tr><th>{{t "summary.question"}}</th><th>{{t "summary.answered"}}</th><th>{{t "common.correct_answer"}}</th><th>{{t "common.result"}}</th></tr></thead>
+    <tbody>
+      {{#each person.answers}}
+      <tr>
+        <td data-label="{{t "summary.question"}}"><b>{{pad number}} <bdi>{{text}}</bdi></b></td>
+        <td data-label="{{t "summary.answered"}}"><div>{{#if answered}}{{#if isOpen}}<bdi>{{answer}}</bdi>{{else}}{{#each chosen}}<div>{{id}}. <bdi>{{text}}</bdi></div>{{/each}}{{/if}}{{else}}<span class="muted">{{t "common.unanswered"}}</span>{{/if}}</div></td>
+        <td data-label="{{t "common.correct_answer"}}"><div>{{#if hasKey}}{{#each key}}<div>{{id}}. <bdi>{{text}}</bdi></div>{{/each}}{{else}}<span class="muted">{{t "summary.not_graded"}}</span>{{/if}}</div></td>
+        <td data-label="{{t "common.result"}}">{{#if (eq correct true)}}<span class="pill good">{{t "common.correct"}}</span>{{else if (eq correct false)}}<span class="pill bad">{{t "common.wrong"}}</span>{{else}}<span class="muted">–</span>{{/if}}</td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+  <p><a class="button secondary" href="/admin/rooms/{{room.id}}">{{t "summary.see_everyone"}}</a></p>
 </section>
 {{else}}
 {{#if questions.length}}
-<section class="board" aria-labelledby="board-title">
-  <h3 id="board-title">{{t "summary.by_question"}}</h3>
-  <div class="table-wrap">
-    <table class="tally-table">
-      <thead><tr><th>{{t "summary.question"}}</th><th>{{t "summary.rate"}}</th><th class="num">{{t "common.correct"}}</th><th class="num">{{t "common.wrong"}}</th><th class="num">{{t "common.unanswered"}}</th></tr></thead>
-      <tbody>
-        {{#each questions}}
-        <tr>
-          <td><span class="muted">{{t "common.question_n" n=number}}</span><div dir="auto">{{text}}</div></td>
-          {{#if hasKey}}
-          <td>
-            {{#if answered}}
-            <svg class="split" aria-hidden="true"><rect class="split-ok" width="{{correctPercent}}%" height="100%"/><rect class="split-no" x="{{correctPercent}}%" width="{{wrongPercent}}%" height="100%"/></svg>
-            <span class="split-label">{{t "summary.split" correct=correctPercent wrong=wrongPercent}}</span>
-            {{else}}<span class="muted">{{t "summary.no_answers"}}</span>{{/if}}
-          </td>
-          <td class="num">{{correct}}</td><td class="num">{{wrong}}</td>
-          {{else}}
-          <td class="muted">{{t "summary.not_graded_n" n=answered}}</td>
-          <td class="num muted">–</td><td class="num muted">–</td>
-          {{/if}}
-          <td class="num">{{unanswered}}</td>
-        </tr>
-        {{/each}}
-      </tbody>
-    </table>
-  </div>
+<section class="card" aria-labelledby="board-title">
+  <h2 id="board-title">{{t "summary.by_question"}}</h2>
+  <table class="stacked">
+    <thead><tr><th>{{t "summary.question"}}</th><th>{{t "summary.responses"}}</th><th>{{t "common.correct"}}</th></tr></thead>
+    <tbody>
+      {{#each questions}}
+      <tr>
+        <td data-label="{{t "summary.question"}}"><b>{{pad number}} <bdi>{{text}}</bdi></b></td>
+        <td data-label="{{t "summary.responses"}}"><bdi>{{answered}} / {{../joined}}</bdi></td>
+        <td data-label="{{t "common.correct"}}">{{#if hasKey}}<bdi>{{correct}} / {{answered}}{{#if answered}} · {{correctPercent}}%{{/if}}</bdi>{{else}}<span class="muted">{{t "summary.not_graded"}}</span>{{/if}}</td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
 </section>
 {{/if}}
 
-<section class="board" aria-labelledby="people-title">
-  <h3 id="people-title">{{t "summary.participants"}}</h3>
+<section class="card" aria-labelledby="people-title">
   {{#if people.length}}
-  <div class="table-wrap tall">
-    <table>
-      <thead><tr><th>{{t "common.name"}}</th><th>{{t "common.role"}}</th>{{#if graded}}<th class="num">{{t "common.correct"}}</th><th class="num">{{t "common.wrong"}}</th>{{/if}}<th class="num">{{t "common.unanswered"}}</th></tr></thead>
+  <div class="section-head">
+    <h2 id="people-title">{{t "summary.by_person"}}</h2>
+    <p class="sub">{{t "host.only"}}</p>
+  </div>
+  <div class="scroll">
+    <table class="stacked">
+      <thead><tr><th>{{t "summary.participant"}}</th><th>{{t "common.role"}}</th><th>{{#if graded}}{{t "summary.score"}}{{else}}{{t "common.unanswered"}}{{/if}}</th></tr></thead>
       <tbody>
         {{#each people}}
         <tr>
-          <td><a href="/admin/rooms/{{../room.id}}?participant={{id}}"><bdi>{{name}}</bdi></a></td><td><bdi>{{role}}</bdi></td>
-          {{#if ../graded}}<td class="num">{{correct}}</td><td class="num">{{wrong}}</td>{{/if}}<td class="num">{{unanswered}}</td>
+          <td data-label="{{t "summary.participant"}}"><b><a href="/admin/rooms/{{../room.id}}?participant={{id}}"><bdi>{{name}}</bdi></a></b></td>
+          <td data-label="{{t "common.role"}}"><bdi>{{role}}</bdi></td>
+          {{#if ../graded}}<td data-label="{{t "summary.score"}}"><bdi>{{correct}} / {{../graded}}</bdi></td>{{else}}<td data-label="{{t "common.unanswered"}}">{{unanswered}}</td>{{/if}}
         </tr>
         {{/each}}
       </tbody>
     </table>
   </div>
   {{else if participants.length}}
-  {{#unless identified}}<p class="muted">{{t "summary.anonymous"}}</p>{{/unless}}
-  {{> people people=participants}}
+  <div class="section-head">
+    <h2 id="people-title">{{t "summary.participants"}}</h2>
+    {{#unless identified}}<p class="sub">{{t "summary.anonymous"}}</p>{{/unless}}
+  </div>
+  <div class="scroll">{{> people people=participants}}</div>
   {{else}}
+  <h2 id="people-title">{{t "summary.participants"}}</h2>
   <p class="empty">{{t "summary.nobody"}}</p>
   {{/if}}
 </section>
 {{/if}}
 
 {{#each results}}
-<section class="report">
-  <p class="count">{{t "common.question_n" n=(inc @index)}}</p>
-  <h3 dir="auto">{{question.text}}</h3>
+<section class="card">
+  <div class="section-head">
+    <p class="overline">{{t "common.question_n" n=(pad (inc @index))}}</p>
+    <h2 dir="auto">{{question.text}}</h2>
+  </div>
   {{> result this}}
 </section>
 {{/each}}

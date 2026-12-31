@@ -1,23 +1,32 @@
-<main class="narrow center-page">
-  <a class="brand big" href="/">Qining</a>
-  <h1>{{title}}</h1>
-  <form class="stack" data-auth="{{#if register}}register{{else}}login{{/if}}">
+{{> public-header}}
+<main class="page public narrow">
+  {{#if register}}
+  {{> head eyebrow=(t "auth.eyebrow") title=title text=(t "auth.register_text")}}
+  {{else}}
+  {{> head eyebrow=(t "auth.eyebrow") title=title text=(t "auth.login_text")}}
+  {{/if}}
+  <form class="card fields" data-auth="{{#if register}}register{{else}}login{{/if}}">
     {{#if register}}
-    <label for="name">{{t "auth.name"}}</label>
-    <input id="name" name="name" required maxlength="80" autocomplete="name" dir="auto">
+    <div class="field">
+      <label for="name">{{t "auth.name"}}</label>
+      <input id="name" name="name" required maxlength="80" autocomplete="name" dir="auto">
+    </div>
     {{/if}}
-    <label for="email">{{t "common.email"}}</label>
-    <input id="email" name="email" type="email" required autocomplete="email">
-    <label for="password">{{t "auth.password"}}</label>
-    <input id="password" name="password" type="password" required {{#if register}}minlength="8" autocomplete="new-password" aria-describedby="pw-hint"{{else}}autocomplete="current-password"{{/if}}>
-    {{#if register}}<p class="hint" id="pw-hint">{{t "auth.password_hint"}}</p>{{/if}}
+    <div class="field">
+      <label for="email">{{t "common.email"}}</label>
+      <input id="email" name="email" type="email" required autocomplete="email">
+    </div>
+    <div class="field">
+      <label for="password">{{t "auth.password"}}</label>
+      <input id="password" name="password" type="password" required {{#if register}}minlength="8" autocomplete="new-password" aria-describedby="pw-hint"{{else}}autocomplete="current-password"{{/if}}>
+      {{#if register}}<p class="hint" id="pw-hint">{{t "auth.password_hint"}}</p>{{/if}}
+    </div>
     <p class="error" data-error role="alert" hidden></p>
     <button class="primary">{{title}}</button>
   </form>
   {{#if register}}
-  <p class="muted">{{t "auth.have_account"}} <a href="/login">{{t "auth.login"}}</a></p>
+  <p><a class="button ghost" href="/login">{{t "auth.have_account"}} {{t "auth.login"}}</a></p>
   {{else}}
-  <p class="muted">{{t "auth.no_account"}} <a href="/register">{{t "auth.register"}}</a></p>
+  <p><a class="button ghost" href="/register">{{t "auth.no_account"}} {{t "auth.register"}}</a></p>
   {{/if}}
-  {{> languages}}
 </main>

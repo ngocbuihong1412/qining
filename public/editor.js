@@ -7,17 +7,49 @@ import { t } from './i18n.js'
 const MAX_OPTIONS = 8
 const form = /** @type {HTMLFormElement} */ (document.getElementById('editor'))
 const list = document.getElementById('questions')
+const index = document.getElementById('question-list')
 const saveState = document.querySelector('[data-save-state]')
-const dialog = /** @type {HTMLDialogElement} */ (document.getElementById('room-dialog'))
 
 let quizId = form.dataset.quizId
 let dirty = false
+/** Câu đang mở ở khung bên phải. */
+let selected = /** @type {HTMLElement | null} */ (null)
 
 const stamp = (id) => document.getElementById(id).content.firstElementChild.cloneNode(true)
+const pad = (n) => String(n).padStart(2, '0')
+const textOf = (question) => question.querySelector('[data-field=text]').value.trim()
 
 function markDirty() {
   dirty = true
   saveState.textContent = t('unsaved')
+}
+
+/** Vẽ lại danh sách câu bên trái theo thứ tự hiện tại, và chỉ hiện câu đang chọn. */
+function refresh() {
+  const questions = [...list.children]
+  if (!questions.includes(selected)) selected = questions[0] ?? null
+  index.replaceChildren(
+    ...questions.map((question, i) => {
+      question.hidden = question !== selected
+      question.querySelector('[data-number]').textContent = pad(i + 1)
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.dataset.select = String(i)
+      if (question === selected) button.setAttribute('aria-current', 'true')
+      const number = document.createElement('span')
+      number.textContent = pad(i + 1)
+      const text = document.createElement('bdi')
+      text.textContent = textOf(question) || t('untitled_question')
+      button.append(number, text)
+      const item = document.createElement('li')
+      item.append(button)
+      return item
+    }),
+  )
+  form.querySelector('[data-question-count]').textContent = t('question_count', { n: questions.length })
+  const at = questions.indexOf(selected)
+  form.querySelector('[data-move="-1"]').disabled = at <= 0
+  form.querySelector('[data-move="1"]').disabled = at < 0 || at === questions.length - 1
 }
 
 function addOption(question, focus = false) {
@@ -28,34 +60,47 @@ function addOption(question, focus = false) {
   if (focus) option.querySelector('[data-option]').focus()
 }
 
-function addQuestion(type) {
+function addQuestion() {
   const question = stamp('question-template')
-  question.dataset.type = type
-  question.querySelector('[data-field=type]').value = type
   for (let i = 0; i < 4; i++) addOption(question)
   list.append(question)
+  selected = question
+  refresh()
   question.querySelector('[data-field=text]').focus()
 }
 
-if (!list.children.length) {
-  addQuestion('single')
+function setType(question, type) {
+  question.dataset.type = type
+  for (const button of question.querySelectorAll('[data-type-button]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.typeButton === type))
+  }
+  // Từ nhiều đáp án về một đáp án: giữ lại đáp án đúng đầu tiên.
+  if (type === 'single') [...question.querySelectorAll('[data-correct]:checked')].slice(1).forEach((box) => (box.checked = false))
+  if (type !== 'open') while (question.querySelectorAll('[data-option]').length < 2) addOption(question)
+}
+
+if (list.children.length) refresh()
+else {
+  addQuestion()
   form.elements.title.focus()
 }
 
-form.addEventListener('input', markDirty)
+form.addEventListener('input', (e) => {
+  markDirty()
+  if (e.target.matches('[data-field=text]')) {
+    index.querySelector('[aria-current] bdi').textContent = e.target.value.trim() || t('untitled_question')
+  }
+})
+
+// Tên bộ câu hỏi là một dòng: ô nhiều dòng chỉ để tên dài tự xuống hàng.
+form.elements.title.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.isComposing) e.preventDefault()
+})
 
 form.addEventListener('change', (e) => {
   const question = e.target.closest('.question-edit')
-  if (!question) return
-  const boxes = [...question.querySelectorAll('[data-correct]')]
-  if (e.target.matches('[data-field=type]')) {
-    question.dataset.type = e.target.value
-    // Từ nhiều đáp án về một đáp án: giữ lại đáp án đúng đầu tiên.
-    if (e.target.value === 'single') boxes.filter((b) => b.checked).slice(1).forEach((b) => (b.checked = false))
-    if (e.target.value !== 'open') while (question.querySelectorAll('[data-option]').length < 2) addOption(question)
-  }
-  if (e.target.matches('[data-correct]') && e.target.checked && question.dataset.type === 'single') {
-    for (const box of boxes) box.checked = box === e.target
+  if (question?.dataset.type === 'single' && e.target.matches('[data-correct]') && e.target.checked) {
+    for (const box of question.querySelectorAll('[data-correct]')) box.checked = box === e.target
   }
 })
 
@@ -63,20 +108,32 @@ form.addEventListener('click', async (e) => {
   const button = e.target.closest('button')
   if (!button) return
   const question = button.closest('.question-edit')
-  const { add, move } = button.dataset
-  if (add) addQuestion(add)
+  const { add, move, select, typeButton } = button.dataset
+  if (select !== undefined) {
+    selected = /** @type {HTMLElement} */ (list.children[Number(select)])
+    refresh()
+    index.querySelector('[aria-current]').focus({ preventScroll: true })
+    // Màn hình hẹp: khung soạn nằm dưới danh sách.
+    if (matchMedia('(max-width: 1000px)').matches) selected.scrollIntoView({ block: 'start' })
+    return
+  }
+  if (add !== undefined) addQuestion()
   else if (move) {
-    if (move === '-1') question.previousElementSibling?.before(question)
-    else question.nextElementSibling?.after(question)
-    button.focus()
-  } else if (button.matches('[data-remove-question]')) {
+    if (move === '-1') selected.previousElementSibling?.before(selected)
+    else selected.nextElementSibling?.after(selected)
+    refresh()
+  } else if (typeButton) setType(question, typeButton)
+  else if (button.matches('[data-remove-question]')) {
     const filled = [...question.querySelectorAll('textarea, [data-option]')].some((el) => el.value.trim())
     if (filled) {
-      const text = question.querySelector('[data-field=text]').value.trim()
+      const text = textOf(question)
       const message = text ? t('delete_question_text', { text }) : t('delete_question_untitled')
       if (!(await confirmDialog({ title: t('delete_question'), message, action: t('delete') }))) return
     }
+    selected = /** @type {HTMLElement | null} */ (question.nextElementSibling ?? question.previousElementSibling)
     question.remove()
+    refresh()
+    index.querySelector('[aria-current]')?.focus()
   } else if (button.matches('[data-add-option]')) addOption(question, true)
   else if (button.matches('[data-remove-option]')) {
     const option = button.closest('li')
@@ -130,8 +187,10 @@ async function save() {
     const question = err.path?.[0] === 'questions' ? list.children[err.path[1]] : null
     saveState.textContent = question ? t('save_failed') : err.message
     if (question) {
+      selected = question
+      refresh()
       showError(question, err.message)
-      question.scrollIntoView({ block: 'center' })
+      question.querySelector('[data-error]').scrollIntoView({ block: 'center' })
     } else if (err.path?.[0] === 'title') form.elements.title.focus()
     return false
   }
@@ -139,43 +198,17 @@ async function save() {
 
 form.addEventListener('submit', (e) => {
   e.preventDefault()
-  busy(form.querySelector('.page-head .secondary'), save)
+  busy(form.querySelector('[data-save]'), save)
 })
 
 addEventListener('beforeunload', (e) => {
   if (dirty) e.preventDefault()
 })
 
-// ---- Mở phòng ----
-
 const openButton = form.querySelector('[data-open-room]')
-const roomForm = dialog.querySelector('form')
-const seconds = roomForm.querySelector('.seconds')
-
 openButton.addEventListener('click', () =>
   busy(openButton, async () => {
     if ((dirty || !quizId) && !(await save())) return
-    showError(roomForm, '')
-    dialog.showModal()
+    location.href = `/admin/quizzes/${quizId}/room`
   }),
 )
-dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close())
-roomForm.addEventListener('change', () => (seconds.hidden = roomForm.elements.advance.value !== 'auto'))
-roomForm.addEventListener('submit', (e) => {
-  e.preventDefault()
-  busy(roomForm.querySelector('.primary'), async () => {
-    const { tracking, advance, showAnswers, maxParticipants } = roomForm.elements
-    try {
-      const room = await api('POST', `/api/quizzes/${quizId}/rooms`, {
-        tracking: tracking.value,
-        advance: advance.value,
-        showAnswers: showAnswers.checked,
-        maxParticipants: Number(maxParticipants.value),
-        seconds: Number(roomForm.elements.seconds.value),
-      })
-      location.href = `/admin/rooms/${room.id}`
-    } catch (err) {
-      showError(roomForm, err.message)
-    }
-  })
-})

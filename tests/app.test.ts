@@ -253,10 +253,10 @@ test('mặc định là 60 giây và chế độ tự chuyển đi hết các c�
   const player = socket(`/ws/play/${fast.code}`, {}, { type: 'hello', token: await join_(fast.code, 'An') })
   await player.until((m) => m.type === 'state')
   await advance(fast)
-  await player.until((m) => m.html?.includes('Câu 1/3') && m.html.includes('Bạn chưa trả lời'))
-  await player.until((m) => m.html?.includes('Câu 2/3'))
+  await player.until((m) => m.html?.includes('Câu 01 / 03') && m.html.includes('Bạn chưa trả lời'))
+  await player.until((m) => m.html?.includes('Câu 02 / 03'))
   await advance(fast) // chủ phòng đóng sớm câu 2, đồng hồ cũ không được đóng tiếp câu 3
-  const third = await player.until((m) => m.html?.includes('Câu 3/3'))
+  const third = await player.until((m) => m.html?.includes('Câu 03 / 03'))
   expect(third.remainingMs).toBeGreaterThan(4500)
   await advance(fast)
   await player.until((m) => m.html?.includes('Đã hết câu hỏi'))
@@ -382,8 +382,8 @@ test('mặc định không hiện đáp án giữa chừng, đáp án và kết 
 
   const last = await player.until((m) => m.html?.includes('Đã hết câu hỏi'))
   for (const m of player.messages) if (m !== last) expect(m.html).not.toMatch(/Đáp án đúng|Tuỳ bạn/)
-  expect(last.html).toContain('<strong><bdi>0/2</bdi></strong>')
-  expect(last.html).toContain('Bạn trả lời chưa đúng')
+  expect(last.html).toContain('<strong><bdi>0 / 2</bdi></strong>')
+  expect(last.html).toContain('<span class="pill bad">Sai</span>')
   expect(last.html).toMatch(/Hà Nội<\/bdi> <em>Đáp án đúng/)
   expect(last.html).toContain('Tuỳ bạn')
   expect(last.html).not.toContain('Bí mật của Bình')
@@ -416,14 +416,14 @@ test('tổng kết: số đúng sai từng câu và lọc theo một người', 
   for (let i = 0; i < 3; i++) await advance(room)
 
   const all = (await page(`/admin/rooms/${room.id}`)).data as string
-  expect(all).toContain('50% đúng · 50% sai')
+  expect(all).toContain('1 / 2 · 50%')
   const [first] = (await asHost('GET', `/api/rooms/${room.id}/results`)).data.results
   const id = first.people.find((p: any) => p.name === 'Bình').id
   const one = (await page(`/admin/rooms/${room.id}?participant=${id}`)).data as string
   expect(one).toContain('<span class="ok">0 đúng</span> · <span class="no">1 sai</span> · 2 chưa trả lời')
   expect(one).toContain('<div>A. <bdi>Huế</bdi></div>')
   // Mã lạ thì hiện tất cả.
-  expect((await page(`/admin/rooms/${room.id}?participant=x`)).data).toContain('Đúng và sai theo từng câu')
+  expect((await page(`/admin/rooms/${room.id}?participant=x`)).data).toContain('Kết quả theo câu hỏi')
 
   const anonymous = await openRoom()
   await join_(anonymous.code, 'An')
@@ -529,7 +529,7 @@ test('giới hạn số người: mặc định 50, vào cùng lúc cũng không
 test('cấu hình: ngôn ngữ, giao diện và số người mặc định', async () => {
   const mine = await register('settings@example.com', 'en-US,en;q=0.9')
   const page = async (path: string, extra = '') => (await call('GET', path, { cookie: mine + extra })).data as string
-  expect(await page('/admin')).toMatch(/<html lang="en" dir="ltr">[\s\S]*New quiz/)
+  expect(await page('/admin')).toMatch(/<html lang="en" dir="ltr">[\s\S]*Create quiz/)
 
   const settings = { theme: 'dark', language: 'ar', maxParticipants: 12 }
   expect((await call('PUT', '/api/account/settings', { cookie: mine, body: { ...settings, theme: 'x' } })).status).toBe(422)
@@ -537,7 +537,7 @@ test('cấu hình: ngôn ngữ, giao diện và số người mặc định', as
   expect(await page('/admin')).toContain('<html lang="ar" dir="rtl" data-theme="dark">')
 
   const quiz = (await call('POST', '/api/quizzes', { cookie: mine, body: QUIZ })).data
-  expect(await page(`/admin/quizzes/${quiz.id}`)).toMatch(/name="maxParticipants"[^>]*value="12"/)
+  expect(await page(`/admin/quizzes/${quiz.id}/room`)).toMatch(/name="maxParticipants"[^>]*value="12"/)
   const room = (await call('POST', `/api/quizzes/${quiz.id}/rooms`, { cookie: mine, body: {} })).data
   expect(room.maxParticipants).toBe(12)
 
@@ -556,8 +556,24 @@ test('cấu hình: ngôn ngữ, giao diện và số người mặc định', as
   }
 })
 
+test('trang Phòng, Nhập Excel và Mở phòng: chỉ chủ tài khoản xem được', async () => {
+  const room = await openRoom()
+  const other = await register('pages@example.com', 'vi')
+  const page = (path: string, as = cookie) => call('GET', path, { cookie: as })
+  expect((await page('/admin/rooms')).data).toContain(`/admin/rooms/${room.id}`)
+  expect((await page('/admin/rooms', other)).data).not.toContain(room.id)
+  expect((await page('/admin/import')).data).toContain('accept=".xlsx"')
+  const setup = `/admin/quizzes/${room.quizId}/room`
+  expect((await page(setup)).data).toContain('name="tracking"')
+  expect((await page(setup, other)).status).toBe(404)
+  // Chưa đăng nhập thì không trang nào mở được.
+  for (const path of ['/admin/rooms', '/admin/import', setup]) {
+    expect(await fetch(base + path, { redirect: 'manual' }).then((r) => r.status)).toBe(302)
+  }
+})
+
 test('tiếng Anh là mặc định, lỗi theo Accept-Language', async () => {
-  expect((await call('GET', '/')).data).toContain('Enter a room code to join')
+  expect((await call('GET', '/')).data).toContain('Join the quiz.')
   expect((await call('GET', '/khong-co')).data).toContain('This page does not exist.')
   const wrong = async (lang: string) =>
     (await call('POST', '/api/quizzes', { cookie, lang, body: { title: 'x'.repeat(151) } })).data.error.message
