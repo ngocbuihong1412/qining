@@ -1,7 +1,9 @@
 # Settings go in a .env file next to this one. See docs/en/start/docker.md.
 services:
   qining:
-    build: .
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
     image: qining
     restart: unless-stopped
     ports:

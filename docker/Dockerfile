@@ -1,3 +1,5 @@
+# Keep this file out of the repository root: Railway builds any root Dockerfile
+# instead of using its own builder, and it rejects VOLUME.
 FROM --platform=$BUILDPLATFORM oven/bun:1.3.14-slim AS build
 WORKDIR /app
 COPY package.json bun.lock ./
