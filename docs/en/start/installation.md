@@ -2,6 +2,8 @@
 
 Qining is one process with one SQLite file. There is no separate database server and no build step.
 
+This page runs it with Bun. To run it in a container instead, see [Docker](docker.md).
+
 ## Requirements
 
 - [Bun](https://bun.sh) 1.3 or newer
@@ -25,6 +27,7 @@ Open `http://localhost:3000`. The tables are created automatically on the first 
 | `bun run start` | Run the app |
 | `bun run dev` | Run while developing, restarts when source files change |
 | `bun test` | Run the tests |
+| `bun run backup` | Save a copy of the database |
 | `bun run typecheck` | Check the TypeScript types |
 
 ## Let people on the same network join

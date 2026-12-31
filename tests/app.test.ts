@@ -603,7 +603,9 @@ test('các bản dịch đủ khoá, đúng tham số, và mọi khoá dùng tro
 
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 async function upload(file: Uint8Array<ArrayBuffer>, type = XLSX, lang = 'vi') {
-  const headers = { cookie, 'content-type': type, 'accept-language': lang }
+  // File quá lớn bị từ chối khi chưa đọc hết. Máy chủ và fetch ở đây chung một tiến trình Bun, nên dùng lại kết nối đó
+  // sẽ treo khoảng 12 giây. Trình duyệt và client ở tiến trình khác không gặp, vì máy chủ đóng kết nối.
+  const headers = { connection: 'close', cookie, 'content-type': type, 'accept-language': lang }
   const res = await fetch(`${base}/api/quizzes/import`, { method: 'POST', headers, body: file })
   return { status: res.status, data: (await res.json()) as any }
 }
@@ -744,4 +746,48 @@ test('tài liệu: mọi trang mở được, mọi link nội bộ đều tới
   expect(await get('/docs?q=%3Cscript%3E')).not.toContain('<script>')
   expect((await call('GET', '/docs/../package.json')).status).toBe(404)
   expect((await call('GET', '/docs/khong-co')).status).toBe(404)
+})
+
+test('một địa chỉ mạng không thể tạo người tham gia hàng loạt trong một phòng', async () => {
+  const room = await openRoom({ maxParticipants: 1000 })
+  const other = await openRoom()
+  const enter = (code: string) => call('POST', `/api/public/rooms/${code}/participants`, { body: { name: 'A', role: 'B' } })
+  const statuses: number[] = []
+  // Theo từng nhóm: mở mấy trăm kết nối cùng lúc thì có thể bị hệ điều hành ngắt bớt.
+  while (statuses.length < 305) statuses.push(...(await Promise.all(Array.from({ length: 61 }, () => enter(room.code)))).map((r) => r.status))
+  expect(statuses.filter((s) => s === 201)).toHaveLength(300)
+  expect(statuses.filter((s) => s === 429)).toHaveLength(5)
+  expect((await enter(other.code)).status).toBe(201)
+})
+
+test('khoá đăng ký: không tạo được tài khoản mới, tài khoản cũ vẫn đăng nhập được', async () => {
+  const page = async (origin: string, path: string) => {
+    const res = await fetch(origin + path, { redirect: 'manual' })
+    return { status: res.status, location: res.headers.get('location'), html: await res.text() }
+  }
+  expect((await page(base, '/')).html).toContain('href="/register"')
+  const closed = await start({ ...loadConfig({ ALLOW_REGISTRATION: 'false' }), port: 0, databasePath })
+  try {
+    const origin = `http://127.0.0.1:${closed.port}`
+    const post = (path: string, body: object) =>
+      fetch(origin + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+    const account = { email: 'host@example.com', password: 'mat-khau-dai' }
+    expect((await post('/api/auth/register', { ...account, name: 'Lan', email: 'moi@example.com' })).status).toBe(403)
+    expect((await post('/api/auth/login', account)).status).toBe(200)
+    expect(await page(origin, '/register')).toMatchObject({ status: 302, location: '/login' })
+    for (const path of ['/', '/login', '/docs']) expect((await page(origin, path)).html, path).not.toContain('href="/register"')
+  } finally {
+    await closed.stop()
+  }
+})
+
+test('sao lưu khi ứng dụng đang chạy, không ghi đè bản đã có', async () => {
+  const target = join(dir, 'backup.db')
+  const run = () =>
+    Bun.spawn(['bun', 'scripts/backup.ts', target], { env: { ...process.env, DATABASE_PATH: databasePath }, stdout: 'ignore', stderr: 'ignore' }).exited
+  expect(await run()).toBe(0)
+  const copy = new Database(target, { readonly: true })
+  expect(copy.query('select email from users where email = ?').get('host@example.com')).toEqual({ email: 'host@example.com' })
+  copy.close()
+  expect(await run()).toBe(1)
 })

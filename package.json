@@ -1,8 +1,13 @@
 {
   "name": "qining",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Bộ câu hỏi phản ứng nhanh cho buổi họp và lớp học trực tuyến",
   "license": "FSL-1.1-MIT",
+  "homepage": "https://github.com/ngocbuihong1412/qining#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ngocbuihong1412/qining.git"
+  },
   "type": "module",
   "private": true,
   "engines": {
@@ -11,6 +16,7 @@
   "scripts": {
     "dev": "bun --watch src/server.ts",
     "start": "bun src/server.ts",
+    "backup": "bun scripts/backup.ts",
     "typecheck": "tsc --noEmit",
     "test": "bun test"
   },

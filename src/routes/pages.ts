@@ -35,6 +35,7 @@ export function pageRoutes({ config, auth, quizzes, rooms, live }: Services) {
   for (const mode of ['login', 'register'] as const) {
     pages.get(`/${mode}`, async (c) => {
       if (await currentUser(c, auth)) return c.redirect('/admin')
+      if (mode === 'register' && !config.allowRegistration) return c.redirect('/login')
       const look = publicLook(c)
       const title = t(look.lang, `auth.${mode}`)
       return c.html(renderPage('auth', look, { title, register: mode === 'register', script: 'admin' }))

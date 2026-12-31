@@ -2,6 +2,8 @@
 
 Qining chỉ gồm một tiến trình và một file SQLite. Không cần máy chủ cơ sở dữ liệu riêng, cũng không có bước build.
 
+Trang này hướng dẫn chạy bằng Bun. Muốn chạy trong container, xem [Docker](docker.md).
+
 ## Yêu cầu
 
 - [Bun](https://bun.sh) 1.3 trở lên
@@ -25,6 +27,7 @@ Mở `http://localhost:3000`. Các bảng được tạo tự động ở lần 
 | `bun run start` | Chạy ứng dụng |
 | `bun run dev` | Chạy khi phát triển, tự khởi động lại khi mã nguồn thay đổi |
 | `bun test` | Chạy kiểm thử |
+| `bun run backup` | Lưu một bản sao của cơ sở dữ liệu |
 | `bun run typecheck` | Kiểm tra kiểu TypeScript |
 
 ## Cho người cùng mạng nội bộ tham gia

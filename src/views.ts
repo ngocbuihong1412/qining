@@ -43,13 +43,15 @@ export interface Look {
   theme: Theme
   /** Trang công khai: trình duyệt này có phiên đăng nhập, nên menu dẫn thẳng vào ứng dụng. */
   signedIn?: boolean
+  /** Máy chủ còn cho tạo tài khoản, nên trang công khai có nút đăng ký. */
+  canRegister?: boolean
 }
 
 export const renderPartial = (name: string, lang: Lang, data: object) => partials.get(name)!(data, { data: { lang } })
 
-export function renderPage(name: string, { lang, theme, signedIn }: Look, data: { title: string } & Record<string, unknown>) {
+export function renderPage(name: string, { lang, theme, signedIn, canRegister }: Look, data: { title: string } & Record<string, unknown>) {
   const options = { data: { lang } }
-  const view = { ...data, signedIn, languages: languages(lang) }
+  const view = { ...data, signedIn, canRegister, languages: languages(lang) }
   return layout(
     {
       ...view,

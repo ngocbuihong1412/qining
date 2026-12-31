@@ -1,0 +1,19 @@
+# Settings go in a .env file next to this one. See docs/en/start/docker.md.
+services:
+  qining:
+    build: .
+    image: qining
+    restart: unless-stopped
+    ports:
+      - "${QINING_PORT:-3000}:3000"
+    environment:
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      EMBED_ORIGINS: ${EMBED_ORIGINS:-}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}
+      REVEAL_SECONDS: ${REVEAL_SECONDS:-10}
+    volumes:
+      - data:/app/data
+
+volumes:
+  data:

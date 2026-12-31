@@ -1,5 +1,16 @@
 # Triển khai
 
+## Chọn cách chạy
+
+| | Docker | Bun |
+| --- | --- | --- |
+| Hợp với | Máy chủ chỉ muốn cài một lần | Người muốn sửa mã nguồn, hoặc máy chủ đã có Bun |
+| Cần cài | Docker | Bun và Git |
+| Tự chạy lại khi lỗi hoặc khởi động lại máy | Có sẵn | Cần trình quản lý dịch vụ như systemd |
+| Hướng dẫn | [Docker](docker.md) | [Cài đặt](installation.md) |
+
+Phần còn lại của trang áp dụng cho cả hai cách, trừ chỗ có ghi riêng.
+
 ## Nơi chạy cần có gì
 
 - **Ổ đĩa được giữ lại.** Toàn bộ dữ liệu nằm trong một file SQLite. Với nền tảng dùng ổ đĩa tạm thời, hãy gắn một volume và trỏ `DATABASE_PATH` vào đó.
@@ -24,7 +35,7 @@ server {
 }
 ```
 
-Chạy ứng dụng với các biến sau:
+Với Docker, đặt `PUBLIC_URL`, `TRUST_PROXY` và `QINING_PORT` trong `.env` như ở trang [Docker](docker.md#cấu-hình). Với Bun, chạy ứng dụng với các biến sau:
 
 ```sh
 PUBLIC_URL=https://qining.congty.vn TRUST_PROXY=true bun run start
@@ -36,13 +47,19 @@ PUBLIC_URL=https://qining.congty.vn TRUST_PROXY=true bun run start
 
 ## Sao lưu
 
-Dừng ứng dụng rồi chép file cơ sở dữ liệu. Muốn sao lưu khi ứng dụng đang chạy, hãy dùng công cụ dòng lệnh của SQLite, vì nó lấy cả những thay đổi chưa ghi vào file chính:
+Lệnh này lưu một bản sao đầy đủ, kể cả khi ứng dụng đang chạy:
 
 ```sh
-sqlite3 data/qining.db ".backup 'qining-backup.db'"
+bun run backup qining-backup.db
 ```
 
+Nếu không ghi tên file, bản sao nằm cạnh cơ sở dữ liệu, tên có ngày giờ. Đừng tự chép `qining.db` khi ứng dụng đang chạy, vì những thay đổi mới nhất có thể còn ở file khác. Với Docker, xem [Sao lưu](docker.md#sao-lưu).
+
+Muốn khôi phục, hãy dừng ứng dụng, xoá `qining.db-wal` và `qining.db-shm` nếu có, rồi đặt bản sao vào chỗ `qining.db`.
+
 ## Nâng cấp
+
+Với Docker, xem [Nâng cấp](docker.md#nâng-cấp). Với Bun:
 
 1. Sao lưu cơ sở dữ liệu.
 2. Lấy mã mới bằng `git pull`, rồi chạy `bun install`.
@@ -52,4 +69,4 @@ sqlite3 data/qining.db ".backup 'qining-backup.db'"
 
 ## Đăng ký mở
 
-Ai mở được địa chỉ này cũng tạo được tài khoản người tổ chức. Nếu ứng dụng chỉ dành cho nội bộ, hãy đặt nó trong mạng nội bộ hoặc sau một proxy có yêu cầu đăng nhập. Nếu người tham gia đến từ bên ngoài, hãy để mở `/p/`, `/public/`, `/api/public/` và `/ws/play/`.
+Ai mở được địa chỉ này cũng tạo được tài khoản người tổ chức. Nếu ứng dụng chỉ dành cho nội bộ, hãy [khoá đăng ký](configuration.md#khoá-đăng-ký) sau khi các người tổ chức đã có tài khoản. Bạn cũng có thể đặt nó trong mạng nội bộ hoặc sau một proxy có yêu cầu đăng nhập. Nếu người tham gia đến từ bên ngoài, hãy để mở `/p/`, `/public/`, `/api/public/` và `/ws/play/`.
