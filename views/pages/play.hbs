@@ -1,21 +1,31 @@
-<main class="stage play" id="play" data-code="{{room.code}}">
-  <div class="clock" data-clock hidden><progress max="1" value="1" aria-hidden="true"></progress><span role="timer"></span></div>
-  <p class="connection" data-connection hidden>{{t "host.offline"}}</p>
-  <div id="state">
-    <h1 dir="auto">{{room.title}}</h1>
+<header class="topbar play-bar">
+  <span class="brand">{{> brand}}</span>
+  {{> languages}}
+</header>
+<main class="play" id="play" data-code="{{room.code}}">
+  <p class="card tint connection" data-connection role="status" hidden>{{t "host.offline"}}</p>
+  <div id="state" data-home="/">
     {{#if ended}}
-    <p>{{t "play.ended"}}</p>
+    {{> head eyebrow=(t "play.unavailable") title=(t "play.ended") text=room.title}}
+    <div class="dock"><a class="button primary" href="/">{{t "error.home"}}</a></div>
     {{else}}
-    <form class="stack" id="join">
-      <label for="name">{{t "play.name"}}</label>
-      <input id="name" name="name" required maxlength="60" autocomplete="name" dir="auto">
-      <label for="role">{{t "play.role"}}</label>
-      <input id="role" name="role" required maxlength="60" autocomplete="organization-title" placeholder="{{t "play.role_placeholder"}}" dir="auto">
-      <p class="hint">{{#if identified}}{{t "play.identified"}}{{else}}{{t "play.anonymous"}}{{/if}}</p>
-      <p class="error" data-error role="alert" hidden></p>
-      <button class="primary big">{{t "play.join"}}</button>
+    {{> head eyebrow=(t "play.room" code=(roomCode room.code)) title=(t "play.join_title") text=room.title}}
+    <form class="fields" id="join" novalidate>
+      <div class="field">
+        <label for="name">{{t "play.name"}}</label>
+        <input id="name" name="name" required maxlength="60" autocomplete="name" dir="auto">
+      </div>
+      <div class="field">
+        <label for="role">{{t "play.role"}}</label>
+        <input id="role" name="role" required maxlength="60" autocomplete="organization-title" placeholder="{{t "play.role_placeholder"}}" dir="auto">
+      </div>
+      <p class="error" id="join-error" data-error role="alert" hidden></p>
+      <div class="card">
+        <p class="card-label">{{t "play.privacy"}}</p>
+        <p class="sub">{{#if identified}}{{t "play.identified"}}{{else}}{{t "play.anonymous"}}{{/if}}</p>
+      </div>
+      <div class="dock"><button class="primary">{{t "play.join"}}</button></div>
     </form>
     {{/if}}
   </div>
-  {{> languages}}
 </main>

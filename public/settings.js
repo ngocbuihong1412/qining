@@ -15,7 +15,7 @@ form.addEventListener('change', () => {
 form.addEventListener('submit', (e) => {
   e.preventDefault()
   showError(form, '')
-  busy(form.querySelector('button'), async () => {
+  busy(form.querySelector('.primary'), async () => {
     const { theme, language, maxParticipants } = form.elements
     try {
       await api('PUT', '/api/account/settings', {

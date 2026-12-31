@@ -12,7 +12,7 @@ export function pageRoutes({ config, auth, quizzes, rooms, live }: Services) {
   // ---- Kênh công khai ----
 
   pages.get('/', (c) => {
-    const code = c.req.query('code')?.trim()
+    const code = c.req.query('code')?.replace(/\s/g, '') // Mã hiện trên màn hình có dấu cách ở giữa.
     if (code) return c.redirect(`/p/${encodeURIComponent(code.toUpperCase())}`)
     return c.html(renderPage('home', publicLook(c), { title: 'Qining' }))
   })
@@ -59,19 +59,23 @@ export function pageRoutes({ config, auth, quizzes, rooms, live }: Services) {
     return c.html(renderPage(name, look, { script: 'admin', ...data, title: text, user, path: c.req.path }))
   }
 
-  pages.get('/admin', async (c) => {
+  pages.get('/admin', async (c) =>
+    admin(c, 'dashboard', { key: 'dashboard.title' }, { quizzes: await quizzes.list(c.var.user.id) }),
+  )
+
+  pages.get('/admin/import', (c) =>
+    admin(c, 'import', { key: 'import.title' }, { templateUrl: templateUrl(c.var.user.settings.language), script: 'import' }),
+  )
+
+  pages.get('/admin/rooms', async (c) => {
     const { id, settings } = c.var.user
-    const [quizList, roomList] = await Promise.all([quizzes.list(id), rooms.list(id)])
-    return admin(c, 'dashboard', { key: 'dashboard.title' }, {
-      quizzes: quizList,
-      rooms: roomList.map((r) => ({
+    return admin(c, 'rooms', { key: 'nav.rooms' }, {
+      rooms: (await rooms.list(id)).map((r) => ({
         ...r,
         ended: r.status === 'ended',
         waiting: r.status === 'lobby',
         trackingLabel: t(settings.language, `room.${r.tracking}`),
       })),
-      templateUrl: templateUrl(settings.language),
-      script: 'dashboard',
     })
   })
 
@@ -92,12 +96,7 @@ export function pageRoutes({ config, auth, quizzes, rooms, live }: Services) {
   )
 
   const editor = (c: Context<Env>, title: { key: MessageKey } | string, quiz: object) =>
-    admin(c, 'editor', title, {
-      quiz,
-      roomLimit: c.var.user.settings.maxParticipants,
-      maxParticipants: MAX_PARTICIPANTS,
-      script: 'editor',
-    })
+    admin(c, 'editor', title, { quiz, script: 'editor' })
 
   pages.get('/admin/quizzes/new', (c) => editor(c, { key: 'editor.new' }, { questions: [] }))
 
@@ -106,18 +105,23 @@ export function pageRoutes({ config, auth, quizzes, rooms, live }: Services) {
     return editor(c, quiz.title, quiz)
   })
 
+  pages.get('/admin/quizzes/:id/room', async (c) =>
+    admin(c, 'room', { key: 'room.title' }, {
+      quiz: await quizzes.get(c.var.user.id, c.req.param('id')),
+      roomLimit: c.var.user.settings.maxParticipants,
+      maxParticipants: MAX_PARTICIPANTS,
+      script: 'room',
+    }),
+  )
+
   pages.get('/admin/rooms/:id', async (c) => {
     const { user } = c.var
     const room = await rooms.owned(user.id, c.req.param('id'))
-    const [joined, state] = await Promise.all([
-      rooms.participantCount(room.id),
-      live.hostHtml(room, user.settings.language, { personId: c.req.query('participant') }),
-    ])
+    const state = await live.hostHtml(room, user.settings.language, { personId: c.req.query('participant') })
     return admin(c, 'host', room.title, {
       room,
       ended: room.status === 'ended',
       joinUrl: joinUrl(c, config, room.code),
-      joined,
       state,
       script: 'host',
     })

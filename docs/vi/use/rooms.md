@@ -2,7 +2,7 @@
 
 ## Mở phòng
 
-Mở một bộ câu hỏi rồi chọn **Mở phòng**. Các lựa chọn sau không đổi được khi phòng đã mở:
+Ở trang **Bộ câu hỏi**, bấm **Mở phòng** cạnh một bộ. Bạn cũng mở được từ trang soạn câu hỏi. Các lựa chọn sau không đổi được khi phòng đã mở:
 
 | Lựa chọn | Ý nghĩa |
 | --- | --- |
@@ -13,9 +13,13 @@ Mở một bộ câu hỏi rồi chọn **Mở phòng**. Các lựa chọn sau k
 
 ## Giới hạn số người
 
-Khi phòng đã đủ, người vào sau sẽ thấy thông báo phòng đã đủ người. Người tổ chức thấy số người đã vào ở đầu màn hình.
+Khi phòng đã đủ, người vào sau sẽ thấy thông báo phòng đã đủ người. Người tổ chức thấy số người đã vào ở phòng chờ, và cạnh số câu trả lời khi đang hỏi.
 
 Mỗi người được tính từ lúc vào phòng, và vẫn giữ chỗ nếu bị mất kết nối. Ai vào lại bằng thiết bị hoặc trình duyệt khác sẽ chiếm thêm một chỗ, nên bạn hãy để dư vài chỗ.
+
+## Tìm lại phòng
+
+Trang **Phòng** liệt kê mọi phòng của bạn: đang chờ, đang diễn ra và đã kết thúc. Mở phòng ở đó để quay lại.
 
 ## Mời mọi người
 

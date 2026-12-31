@@ -1,0 +1,8 @@
+<div class="page-head">
+  <div class="heading">
+    <p class="eyebrow"><bdi>{{eyebrow}}</bdi>{{#if crumb}} / <bdi>{{crumb}}</bdi>{{/if}}</p>
+    <h1 dir="auto"{{#if focus}} tabindex="-1"{{/if}}>{{title}}</h1>
+    {{#if text}}<p class="sub">{{text}}</p>{{/if}}
+  </div>
+  {{#if (given @partial-block)}}<div class="actions">{{> @partial-block}}</div>{{/if}}
+</div>

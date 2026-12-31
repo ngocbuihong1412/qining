@@ -1,26 +1,26 @@
-<li class="question-edit" data-type="{{type}}" data-label="{{t "editor.question"}}">
-  <div class="question-bar">
-    <select aria-label="{{t "editor.type"}}" data-field="type">
-      <option value="single" {{#if (eq type "single")}}selected{{/if}}>{{t "editor.single"}}</option>
-      <option value="multiple" {{#if (eq type "multiple")}}selected{{/if}}>{{t "editor.multiple"}}</option>
-      <option value="open" {{#if (eq type "open")}}selected{{/if}}>{{t "editor.open"}}</option>
-    </select>
-    <span class="actions">
-      <button type="button" class="link" data-move="-1">{{t "editor.up"}}</button>
-      <button type="button" class="link" data-move="1">{{t "editor.down"}}</button>
-      <button type="button" class="link danger" data-remove-question>{{t "editor.remove_question"}}</button>
-    </span>
+<li class="card question-edit" data-type="{{type}}" hidden>
+  <h2>{{t "editor.question"}} <span data-number></span></h2>
+  <div class="types" role="group" aria-label="{{t "editor.type"}}">
+    <button type="button" data-type-button="single" aria-pressed="{{eq type "single"}}">{{t "editor.single"}}</button>
+    <button type="button" data-type-button="multiple" aria-pressed="{{eq type "multiple"}}">{{t "editor.multiple"}}</button>
+    <button type="button" data-type-button="open" aria-pressed="{{eq type "open"}}">{{t "editor.open"}}</button>
   </div>
-  <textarea data-field="text" rows="2" maxlength="500" aria-label="{{t "editor.question_text"}}" placeholder="{{t "editor.question_text"}}" dir="auto">{{text}}</textarea>
+  <label class="field">
+    <span>{{t "editor.question_text"}}</span>
+    <textarea data-field="text" rows="1" maxlength="500" dir="auto">{{text}}</textarea>
+  </label>
   <div data-choices>
+    <div class="section-head">
+      <h2>{{t "editor.options"}}</h2>
+      <p class="sub">{{t "editor.option_hint"}}</p>
+    </div>
     <ul class="options-edit">{{#each options}}{{> option-editor}}{{/each}}</ul>
-    <button type="button" class="link" data-add-option>{{t "editor.add_option"}}</button>
-    <p class="hint">{{t "editor.option_hint"}}</p>
+    <button type="button" class="secondary" data-add-option>{{t "editor.add_option"}}</button>
   </div>
-  <div data-open>
-    <label>{{t "editor.sample"}} <span class="muted">{{t "editor.sample_hint"}}</span>
-      <textarea data-field="sampleAnswer" rows="2" maxlength="1000" dir="auto">{{sampleAnswer}}</textarea>
-    </label>
-  </div>
+  <label class="field" data-open>
+    <span>{{t "editor.sample"}} <span class="muted">{{t "editor.sample_hint"}}</span></span>
+    <textarea data-field="sampleAnswer" rows="1" maxlength="1000" dir="auto">{{sampleAnswer}}</textarea>
+  </label>
   <p class="error" data-error role="alert" hidden></p>
+  <button type="button" class="danger" data-remove-question>{{t "editor.remove_question"}}</button>
 </li>

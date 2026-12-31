@@ -13,19 +13,19 @@ export function confirmDialog({ title, message, action }) {
   dialog.setAttribute('aria-labelledby', 'confirm-title')
   dialog.setAttribute('aria-describedby', 'confirm-message')
   dialog.innerHTML = `
-    <form method="dialog" class="stack">
+    <form method="dialog" class="fields">
       <h2 id="confirm-title"></h2>
       <p id="confirm-message"></p>
       <div class="actions">
         <button class="secondary" value="cancel" autofocus></button>
-        <button class="destructive" value="ok"></button>
+        <button class="danger" value="ok"></button>
       </div>
     </form>`
   // Nội dung do người dùng nhập, nên chỉ gán dạng chữ.
   dialog.querySelector('h2').textContent = title
   dialog.querySelector('p').textContent = message
   dialog.querySelector('.secondary').textContent = t('cancel')
-  dialog.querySelector('.destructive').textContent = action
+  dialog.querySelector('.danger').textContent = action
   document.body.append(dialog)
   dialog.showModal()
   return new Promise((resolve) => {

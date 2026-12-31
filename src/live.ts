@@ -39,6 +39,7 @@ const openQuestion = (q: Question) => ({
 const resultView = (r: QuestionResult, own?: OwnAnswer) => ({
   ...r,
   isOpen: r.question.type === 'open',
+  sample: r.question.type === 'open' ? r.question.sampleAnswer : '',
   wrong: r.hasKey ? r.answered - r.correct : 0,
   options: r.options.map((o) => ({ ...o, mine: own?.choices.includes(o.id) ?? false })),
 })
@@ -195,6 +196,7 @@ export class Live {
       showAnswers: !!room.show_answers,
       identified: room.tracking === 'identified',
       online: this.online(room.id),
+      joined: await this.rooms.participantCount(room.id),
     }
     if (room.status === 'lobby') {
       return renderPartial('host-lobby', lang, { ...base, people: await this.rooms.participants(room.id) })
@@ -211,13 +213,13 @@ export class Live {
       const sum = (key: 'answered' | 'correct') => graded.reduce((n, q) => n + q[key], 0)
       return renderPartial('host-ended', lang, {
         ...base,
-        joined: participants.length,
         participants,
         questions,
         people: people.map((p) => ({ ...p, selected: p === person })),
         graded: graded.length,
         correct: sum('correct'),
         gradedAnswers: sum('answered'),
+        received: questions.reduce((n, q) => n + q.answered, 0),
         correctPercent: sum('answered') ? Math.round((sum('correct') / sum('answered')) * 100) : null,
         person: person && { ...person, answers: personView(all, person.id) },
         results: person ? [] : all.map((r) => resultView(r)),
@@ -226,8 +228,6 @@ export class Live {
     if (room.status === 'question') {
       return renderPartial('host-question', lang, {
         ...base,
-        question: openQuestion(question!),
-        typeKey: `play.type_${question!.type}`,
         answered: await this.rooms.answerCount(room),
         // Chủ phòng luôn thấy đáp án và số đúng sai khi câu còn mở. Chế độ rõ ràng có thêm từng người.
         result: resultView(await this.rooms.result(room, question!)),

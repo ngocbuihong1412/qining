@@ -1,15 +1,36 @@
-<main class="page prose">
-  <h1>{{t "integration.title"}}</h1>
-  <h2>{{t "integration.embed"}}</h2>
-  <p>{{t "integration.embed_text"}}</p>
-  <pre><code>&lt;iframe src="{{origin}}/p/ROOM_CODE" width="100%" height="640"&gt;&lt;/iframe&gt;</code></pre>
-  <h2>{{t "integration.api"}}</h2>
-  <p>{{t "integration.api_text"}} <a href="/docs/develop/rest-api">{{t "integration.docs"}}</a></p>
-  <pre><code>curl {{origin}}/api/quizzes -H "Authorization: Bearer API_KEY"</code></pre>
-  <button type="button" class="primary" data-api-key>{{t "integration.new_key"}}</button>
-  <p class="hint">{{t "integration.new_key_hint"}}</p>
-  <div data-api-key-result hidden>
-    <p>{{t "integration.key_once"}}</p>
-    <pre><code></code></pre>
-  </div>
+<main class="page w-880">
+  {{> head eyebrow=(t "nav.workspace") crumb=(t "integration.eyebrow") title=title text=(t "integration.text")}}
+  <section class="card">
+    <div class="section-head">
+      <h2>{{t "integration.embed"}}</h2>
+      <p class="sub">{{t "integration.embed_text"}}</p>
+    </div>
+    <div class="field">
+      <label for="iframe">{{t "integration.code"}}</label>
+      <input id="iframe" readonly dir="ltr" value="&lt;iframe src=&quot;{{origin}}/p/ROOM_CODE&quot; width=&quot;100%&quot; height=&quot;640&quot;&gt;&lt;/iframe&gt;">
+    </div>
+    <p><button type="button" class="secondary" data-copy-from="iframe">{{t "integration.copy"}}</button></p>
+  </section>
+  <section class="card" data-key-card>
+    <div class="section-head">
+      <h2>{{t "integration.key"}}</h2>
+      <p class="sub">{{t "integration.api_text"}} <a href="/docs/develop/rest-api">{{t "integration.docs"}}</a></p>
+    </div>
+    <pre><code>curl {{origin}}/api/quizzes -H "Authorization: Bearer API_KEY"</code></pre>
+    <div class="fields" data-key-new>
+      <p class="hint">{{t "integration.new_key_hint"}}</p>
+      <p><button type="button" class="secondary" data-api-key>{{t "integration.new_key"}}</button></p>
+    </div>
+    <div class="fields" data-api-key-result hidden>
+      <p class="sub" role="status">{{t "integration.key_once"}}</p>
+      <div class="field">
+        <label for="api-key">{{t "integration.one_time"}}</label>
+        <input id="api-key" readonly dir="ltr">
+      </div>
+      <div class="actions">
+        <button type="button" class="primary" data-key-done>{{t "integration.done"}}</button>
+        <button type="button" class="secondary" data-copy-from="api-key">{{t "integration.copy_key"}}</button>
+      </div>
+    </div>
+  </section>
 </main>
