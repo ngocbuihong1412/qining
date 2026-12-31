@@ -16,7 +16,7 @@ Qining runs quick-response quizzes for meetings and online classes. The host wri
 
 1. [Install Qining](start/installation.md), or open the address your administrator gave you.
 2. Choose **Create an account** on the home page.
-3. Choose **New quiz**, type a title and one or two questions, then choose **Open room**.
+3. Choose **Create quiz**, type a title and one or two questions, then choose **Open room**.
 4. Send the link, or read the six-character room code out loud. People enter the code on the home page.
 5. Choose **Start** when everyone is in.
 

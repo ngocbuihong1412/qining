@@ -1,0 +1,13 @@
+<header class="topbar public-bar">
+  <a class="brand" href="/">{{> brand}}</a>
+  <nav>
+    <a href="/docs">{{t "nav.docs"}}</a>
+    {{#if signedIn}}
+    <a class="button secondary" href="/admin">{{t "docs.open_app"}}</a>
+    {{else}}
+    <a href="/login">{{t "home.login"}}</a>
+    <a class="button secondary" href="/register">{{t "home.register"}}</a>
+    {{/if}}
+  </nav>
+  {{> languages}}
+</header>

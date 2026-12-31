@@ -1,18 +1,4 @@
-<main class="stage host" id="host" data-room-id="{{room.id}}" {{#if ended}}data-ended{{/if}}>
-  {{#unless ended}}
-  <div class="clock" data-clock hidden><progress max="1" value="1" aria-hidden="true"></progress><span role="timer"></span></div>
-  {{/unless}}
-  <div class="stage-head">
-    <h1 dir="auto">{{room.title}}</h1>
-    {{#unless ended}}
-    <div class="invite">
-      <span class="room-code" aria-label="{{t "host.code"}}">{{room.code}}</span>
-      <bdi class="muted">{{joinUrl}}</bdi>
-      <button type="button" class="link" data-copy="{{joinUrl}}">{{t "host.copy"}}</button>
-      <span>{{t "host.joined"}} <b><bdi><span data-joined>{{joined}}</span>/{{room.max_participants}}</bdi></b></span>
-    </div>
-    <p class="connection" data-connection hidden>{{t "host.offline"}}</p>
-    {{/unless}}
-  </div>
-  <div id="state">{{{state}}}</div>
+<main class="page host" id="host" data-room-id="{{room.id}}" data-join-url="{{joinUrl}}" {{#if ended}}data-ended{{/if}}>
+  {{#unless ended}}<p class="card tint connection" data-connection role="status" hidden>{{t "host.offline"}}</p>{{/unless}}
+  <div id="state" data-home="/admin/rooms">{{{state}}}</div>
 </main>

@@ -1,5 +1,8 @@
 {{#if people.length}}
-<ul class="people">{{#each people}}<li><bdi><b>{{name}}</b></bdi> <bdi>{{role}}</bdi></li>{{/each}}</ul>
+<table class="stacked">
+  <thead><tr><th>{{t "common.name"}}</th><th>{{t "common.role"}}</th></tr></thead>
+  <tbody>{{#each people}}<tr><td data-label="{{t "common.name"}}"><b><bdi>{{name}}</bdi></b></td><td data-label="{{t "common.role"}}"><bdi>{{role}}</bdi></td></tr>{{/each}}</tbody>
+</table>
 {{else}}
 <p class="empty">{{t "host.nobody"}}</p>
 {{/if}}

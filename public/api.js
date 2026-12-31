@@ -43,6 +43,16 @@ export function notice(message) {
   noticeTimer = setTimeout(() => (el.hidden = true), 4000)
 }
 
+/** Chép vào bộ nhớ tạm. Trình duyệt không cho thì hiện nội dung để tự chép. */
+export async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text)
+    notice(t('copied'))
+  } catch {
+    notice(t('copy_failed', { link: text }))
+  }
+}
+
 /** Khoá nút trong lúc chờ, để bấm hai lần không gửi hai yêu cầu. */
 export async function busy(button, work) {
   if (button.disabled) return

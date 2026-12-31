@@ -1,10 +1,10 @@
 # Kết quả
 
-Mở một phòng đã kết thúc từ trang **Bộ câu hỏi** để xem tổng kết.
+Mở một phòng đã kết thúc từ trang **Phòng** để xem tổng kết.
 
 ## Tổng kết gồm những gì
 
-- Số người tham gia, số câu đã hỏi và tỉ lệ đúng
+- Số người tham gia, số câu trả lời đã nhận và tỉ lệ đúng
 - Số câu trả lời đúng, sai của từng câu
 - Danh sách người tham gia, kèm điểm từng người nếu phòng ở chế độ rõ ràng
 - Đáp án, số lượt chọn và câu trả lời mở của từng câu
@@ -17,7 +17,7 @@ Câu khảo sát và câu hỏi mở không được chấm, nên không tính v
 
 ## Tải về dạng CSV
 
-**Tải kết quả (CSV)** lưu một file mở được bằng Excel. Tên các cột theo ngôn ngữ chính của bạn.
+**Xuất CSV** lưu một file mở được bằng Excel. Tên các cột theo ngôn ngữ chính của bạn.
 
 - Phòng rõ ràng: mỗi dòng là một người ở một câu
 - Phòng ẩn danh: mỗi dòng là một đáp án kèm số lượt, hoặc một câu trả lời mở

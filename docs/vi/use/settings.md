@@ -23,7 +23,7 @@ Câu hỏi và câu trả lời hiện đúng như bạn viết. Qining không d
 
 ### Người tham gia thấy ngôn ngữ nào
 
-Ban đầu người tham gia thấy ngôn ngữ của người tổ chức lúc mở phòng. Họ có thể chọn ngôn ngữ khác ở cuối trang, và trình duyệt sẽ ghi nhớ.
+Ban đầu người tham gia thấy ngôn ngữ của người tổ chức lúc mở phòng. Họ có thể chọn ngôn ngữ khác trong menu ở đầu trang, và trình duyệt sẽ ghi nhớ.
 
 Muốn gửi link theo một ngôn ngữ nhất định, thêm `?lang=` và mã ngôn ngữ, ví dụ `https://qining.congty.vn/p/ABC234?lang=fr`. Mã `jp` và `cn` cũng dùng được cho tiếng Nhật và tiếng Trung.
 

@@ -1,11 +1,6 @@
-<div class="panel">
-  {{> question-head text=result.question.text}}
-  {{> result result roster=true}}
-  <div class="controls">
-    <button type="button" class="primary big" data-action="advance" data-version="{{room.version}}">{{#if isLast}}{{t "host.summary"}}{{else}}{{t "host.next"}}{{/if}}</button>
-    {{#unless isLast}}<button type="button" class="link danger" data-action="end">{{t "host.end"}}</button>{{/unless}}
-  </div>
-</div>
-{{#if identified}}
-<section class="roster" data-roster="{{room.version}}" aria-label="{{t "host.roster"}}" tabindex="0">{{> roster result}}</section>
-{{/if}}
+{{#> head eyebrow=room.title crumb=(roomCode room.code) title=(t "host.revealed")}}
+<button type="button" class="ghost" data-copy-link>{{t "host.copy"}}</button>
+<button type="button" class="primary" data-action="advance" data-version="{{room.version}}">{{#if isLast}}{{t "host.summary"}}{{else}}{{t "host.next"}}{{/if}}</button>
+{{#unless isLast}}<button type="button" class="danger" data-action="end">{{t "host.end"}}</button>{{/unless}}
+{{/head}}
+{{> host-stage closed=true answered=result.answered}}

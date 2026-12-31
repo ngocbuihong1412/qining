@@ -1,0 +1,33 @@
+<main class="page w-980">
+  {{> head eyebrow=(t "nav.workspace") crumb=(t "import.eyebrow") title=title text=(t "import.text")}}
+  <form id="import" class="sections">
+    <section class="card" data-template>
+      <div class="section-head">
+        <h2>{{t "import.template"}}</h2>
+        <p class="sub">{{t "import.step_template"}}</p>
+      </div>
+      <p><a class="button secondary" href="{{templateUrl}}" download>{{t "import.download"}}</a></p>
+    </section>
+    <section class="card" data-upload>
+      <div class="section-head">
+        <h2 data-file-name dir="auto">{{t "import.file"}}</h2>
+        <p class="sub" id="import-hint">{{t "import.step_upload"}}</p>
+      </div>
+      <label class="button secondary file"><input type="file" name="file" accept=".xlsx" aria-describedby="import-hint">{{t "import.choose"}}</label>
+      <div role="alert"><p class="error" data-error hidden></p></div>
+      <table data-problems hidden>
+        <thead><tr><th>{{t "import.errors"}}</th></tr></thead>
+        <tbody dir="auto"></tbody>
+      </table>
+    </section>
+    <section class="card tint" data-done hidden>
+      <h2 role="status">{{t "import.done"}}</h2>
+      <ul class="created" data-created></ul>
+      <p><a class="button primary" href="/admin">{{t "import.view"}}</a></p>
+    </section>
+    <div class="actions" data-actions>
+      <button class="primary" disabled>{{t "import.submit"}}</button>
+      <a class="button ghost" href="/admin">{{t "common.cancel"}}</a>
+    </div>
+  </form>
+</main>

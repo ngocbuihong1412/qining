@@ -1,22 +1,24 @@
-<div class="home">
-  <header class="topbar">
-    <a class="brand" href="/">Qining</a>
-    <nav>
-      <span class="muted">{{t "home.host"}}</span>
-      <a href="/login">{{t "home.login"}}</a>
-      <a href="/register">{{t "home.register"}}</a>
-      <a href="/docs">{{t "nav.docs"}}</a>
-    </nav>
-  </header>
-  <main>
-    <h1>{{t "home.title"}}</h1>
-    <form action="/" method="get" class="code-form">
-      <div>
+{{> public-header}}
+<main class="page public join-layout">
+  <div class="join">
+    {{> head eyebrow=(t "home.eyebrow") title=(t "home.title") text=(t "home.text")}}
+    <form action="/" method="get" class="card fields">
+      <div class="field">
         <label for="code">{{t "home.code"}}</label>
-        <input id="code" name="code" class="code-input" required maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" autofocus>
+        <input id="code" name="code" class="code-input" required maxlength="7" placeholder="K7M 4QX" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" autofocus>
       </div>
       <button class="primary">{{t "home.enter"}}</button>
+      <p class="hint">{{t "home.case"}}</p>
     </form>
-  </main>
-  {{> languages}}
-</div>
+  </div>
+  <aside class="card navy example">
+    <div>
+      <p class="overline">{{t "home.example"}}</p>
+      <p class="example-code" dir="ltr">K7M 4QX</p>
+    </div>
+    <div>
+      <h2>{{t "home.ask"}}</h2>
+      <p>{{t "home.ask_text"}}</p>
+    </div>
+  </aside>
+</main>

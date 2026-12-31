@@ -1,24 +1,41 @@
 // @ts-check
-import './admin.js'
-import { api, busy, notice } from './api.js'
+import { localTimes } from './admin.js'
+import { api, busy, copyText, notice } from './api.js'
 import { confirmDialog } from './confirm.js'
 import { t } from './i18n.js'
 import { connect } from './live.js'
 
 const host = document.getElementById('host')
-const { roomId } = host.dataset
+const { roomId, joinUrl } = host.dataset
 
 const setText = (selector, value) => {
   for (const el of host.querySelectorAll(selector)) el.textContent = value
 }
 
+const showJoinUrl = () => setText('[data-join-text]', joinUrl)
+/** Đủ người trả lời thì nhãn chuyển sang màu xanh. */
+const markAnswered = () => {
+  const pill = host.querySelector('[data-answered-pill]')
+  if (!pill) return
+  const [answered, joined] = ['answered', 'joined'].map((key) => Number(pill.querySelector(`[data-${key}]`).textContent))
+  pill.classList.toggle('good', joined > 0 && answered >= joined)
+}
+showJoinUrl()
+markAnswered()
+
 if (!('ended' in host.dataset)) {
   connect(`/ws/host/${roomId}`, {
     onMessage(message) {
+      if (message.type === 'state') {
+        showJoinUrl()
+        localTimes()
+        markAnswered()
+      }
       if (message.type !== 'presence') return
       setText('[data-online]', message.online)
       setText('[data-joined]', message.joined)
       setText('[data-answered]', message.answered)
+      markAnswered()
       const people = document.getElementById('people')
       if (people && message.people !== null) people.innerHTML = message.people
       // Chỉ thay phần ruột để giữ vị trí cuộn. Bỏ qua bảng của câu trước nếu tin tới muộn.
@@ -55,18 +72,11 @@ host.addEventListener('change', (e) => {
   if (e.target.matches('[data-person-filter]')) e.target.form.requestSubmit()
 })
 
-host.addEventListener('click', async (e) => {
+host.addEventListener('click', (e) => {
   const button = e.target.closest('button')
   if (!button) return
-  const { action, version, copy } = button.dataset
-  if (copy) {
-    try {
-      await navigator.clipboard.writeText(copy)
-      notice(t('copied'))
-    } catch {
-      notice(t('copy_failed', { link: copy }))
-    }
-  }
+  const { action, version, copyLink } = button.dataset
+  if (copyLink !== undefined) copyText(joinUrl)
   if (action) {
     if (action === 'end') return endRoom()
     busy(button, async () => {

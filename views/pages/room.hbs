@@ -1,0 +1,50 @@
+<main class="page w-840">
+  {{> head eyebrow=quiz.title crumb=(t "room.setup") title=title text=(t "room.text")}}
+  <form id="room" class="sections" data-quiz-id="{{quiz.id}}">
+    <div class="card">
+      <fieldset class="choice">
+        <legend>{{t "room.tracking"}}</legend>
+        <p class="sub" data-hint="identified">{{t "room.identified_hint"}}</p>
+        <p class="sub" data-hint="anonymous" hidden>{{t "room.anonymous_hint"}}</p>
+        <div class="segmented">
+          <label><input type="radio" name="tracking" value="identified" checked><span>{{t "room.identified"}}</span></label>
+          <label><input type="radio" name="tracking" value="anonymous"><span>{{t "room.anonymous"}}</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="choice">
+        <legend>{{t "room.advance"}}</legend>
+        <p class="sub" data-hint="manual">{{t "room.manual_hint"}}</p>
+        <p class="sub" data-hint="auto" hidden>{{t "room.auto_hint"}}</p>
+        <div class="segmented">
+          <label><input type="radio" name="advance" value="manual" checked><span>{{t "room.manual"}}</span></label>
+          <label><input type="radio" name="advance" value="auto"><span>{{t "room.auto"}}</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="choice">
+        <legend>{{t "room.show_answers"}}</legend>
+        <p class="sub">{{t "room.show_answers_hint"}}</p>
+        <div class="segmented">
+          <label><input type="radio" name="showAnswers" value="on"><span>{{t "room.on"}}</span></label>
+          <label><input type="radio" name="showAnswers" value="off" checked><span>{{t "room.off"}}</span></label>
+        </div>
+      </fieldset>
+      <div class="pair">
+        <div class="field" data-seconds hidden>
+          <label for="seconds">{{t "room.seconds"}} ({{t "common.seconds"}})</label>
+          <input id="seconds" name="seconds" type="number" value="60" min="5" max="600" required>
+        </div>
+        <div class="field">
+          <label for="room-limit">{{t "room.limit"}}</label>
+          <input id="room-limit" name="maxParticipants" type="number" value="{{roomLimit}}" min="1" max="{{maxParticipants}}" required aria-describedby="room-limit-hint">
+          <p class="hint" id="room-limit-hint">{{t "room.limit_hint" max=maxParticipants}}</p>
+        </div>
+      </div>
+    </div>
+    <p class="hint">{{t "room.locked"}}</p>
+    <p class="error" data-error role="alert" hidden></p>
+    <div class="actions">
+      <button class="primary">{{t "editor.open_room"}}</button>
+      <a class="button ghost" href="/admin">{{t "common.cancel"}}</a>
+    </div>
+  </form>
+</main>

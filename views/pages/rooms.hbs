@@ -1,0 +1,32 @@
+<main class="page">
+  {{> head eyebrow=(t "nav.workspace") crumb=title title=title text=(t "rooms.text")}}
+  <section class="card">
+    {{#if rooms.length}}
+    <table class="stacked rooms">
+      <thead><tr><th>{{t "rooms.quiz"}}</th><th>{{t "host.code"}}</th><th>{{t "rooms.status"}}</th><th>{{t "summary.participants"}}</th><th><span class="visually-hidden">{{t "rooms.actions"}}</span></th></tr></thead>
+      <tbody>
+        {{#each rooms}}
+        <tr>
+          <td data-label="{{t "rooms.quiz"}}"><div><b dir="auto">{{title}}</b><p class="hint">{{trackingLabel}} · {{time createdAt}}</p></div></td>
+          <td data-label="{{t "host.code"}}"><bdi>{{roomCode code}}</bdi></td>
+          <td data-label="{{t "rooms.status"}}">{{#if ended}}<span class="pill">{{t "dashboard.ended"}}</span>{{else if waiting}}<span class="pill">{{t "dashboard.waiting"}}</span>{{else}}<span class="pill good">{{t "dashboard.live"}}</span>{{/if}}</td>
+          <td data-label="{{t "summary.participants"}}"><bdi>{{participantCount}} / {{maxParticipants}}</bdi></td>
+          <td>
+            <div class="actions">
+              <a class="button ghost" href="/admin/rooms/{{id}}">{{#if ended}}{{t "rooms.view_summary"}}{{else if waiting}}{{t "rooms.open_lobby"}}{{else}}{{t "rooms.view"}}{{/if}}</a>
+              <button type="button" class="danger" data-delete="/api/rooms/{{id}}" data-title="{{t "dashboard.delete_room" code=code}}" data-confirm="{{t "dashboard.delete_room_text" title=title}}">{{t "common.delete"}}</button>
+            </div>
+          </td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+    {{else}}
+    <div class="section-head">
+      <h2>{{t "rooms.empty_title"}}</h2>
+      <p class="sub">{{t "rooms.empty"}}</p>
+    </div>
+    <p><a class="button primary" href="/admin">{{t "common.back_to_quizzes"}}</a></p>
+    {{/if}}
+  </section>
+</main>

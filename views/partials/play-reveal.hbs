@@ -1,7 +1,24 @@
-{{> question-head text=result.question.text}}
-{{#if mine}}
-  {{#if (eq verdict true)}}<p class="verdict ok">{{t "play.right"}}</p>{{else if (eq verdict false)}}<p class="verdict no">{{t "play.not_right"}}</p>{{/if}}
+{{> play-progress}}
+{{#if result.sample}}
+{{> head eyebrow=(t "play.reveal") title=(t "result.sample") text=result.question.text focus=true}}
+{{else if (eq verdict true)}}
+{{> head eyebrow=(t "play.reveal") title=(t "play.right_title") text=result.question.text focus=true}}
+{{else if (eq verdict false)}}
+{{> head eyebrow=(t "play.reveal") title=(t "play.wrong_title") text=result.question.text focus=true}}
 {{else}}
-<p class="verdict">{{t "play.missed"}}</p>
+{{> head eyebrow=(t "play.reveal") title=result.question.text focus=true}}
 {{/if}}
-{{> result result}}
+{{#unless mine}}<p class="card">{{t "play.missed"}}</p>{{/unless}}
+{{#if result.sample}}
+<div class="card good"><p class="key-text" dir="auto">{{result.sample}}</p></div>
+{{else if result.hasKey}}
+<div class="card {{#if (eq verdict false)}}bad{{else}}good{{/if}}">
+  {{#if (eq verdict true)}}<p class="card-label check-mark">{{t "play.right"}}</p>{{else if (eq verdict false)}}<p class="card-label cross-mark">{{t "play.not_right"}}</p>{{/if}}
+  <p class="hint"><b>{{t "common.correct_answer"}}</b></p>
+  <p class="key-text">{{#each result.options}}{{#if correct}}<span class="item"><bdi>{{text}}</bdi></span>{{/if}}{{/each}}</p>
+</div>
+{{/if}}
+<section class="card share">
+  <h2>{{t "play.stats"}}</h2>
+  {{> result result hideSample=true}}
+</section>

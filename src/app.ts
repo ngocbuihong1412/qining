@@ -51,7 +51,7 @@ export function createApp(db: DB, config: Config) {
 
   const errorPage = (c: Context, title: MessageKey, message: string, status: ContentfulStatusCode) => {
     const look = publicLook(c)
-    return c.html(renderPage('error', look, { title: t(look.lang, title), message }), status)
+    return c.html(renderPage('error', look, { title: t(look.lang, title), message, status }), status)
   }
   app.notFound((c) => errorPage(c, 'error.not_found_title', t(publicLook(c).lang, 'error.page'), 404))
   app.onError((err, c) => {

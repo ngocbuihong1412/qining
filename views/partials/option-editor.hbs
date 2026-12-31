@@ -1,5 +1,5 @@
 <li>
-  <input type="checkbox" data-correct aria-label="{{t "editor.option_correct"}}" {{#if correct}}checked{{/if}}>
+  <label class="check"><input type="checkbox" data-correct aria-label="{{t "editor.option_correct"}}" {{#if correct}}checked{{/if}}></label>
   <input type="text" data-option maxlength="200" aria-label="{{t "editor.option_text"}}" placeholder="{{t "editor.option_text"}}" value="{{#if id}}{{text}}{{/if}}" dir="auto">
-  <button type="button" class="link" data-remove-option aria-label="{{t "editor.remove_option"}}">{{t "common.delete"}}</button>
+  <button type="button" class="ghost square" data-remove-option aria-label="{{t "editor.remove_option"}}">✕</button>
 </li>

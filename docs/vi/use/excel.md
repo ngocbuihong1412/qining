@@ -4,10 +4,10 @@ Bạn chuẩn bị câu hỏi trong Excel, rồi tạo nhiều bộ câu hỏi c
 
 ## Các bước
 
-1. Ở trang **Bộ câu hỏi**, chọn **Nhập từ Excel**.
+1. Ở trang **Bộ câu hỏi**, chọn **Nhập Excel**.
 2. Tải file mẫu. File này theo ngôn ngữ bạn đang dùng trong ứng dụng.
 3. Thay các ví dụ bằng câu hỏi của bạn, rồi lưu file ở dạng `.xlsx`.
-4. Chọn file và bấm **Nhập file**.
+4. Bấm **Chọn file Excel** để chọn file, rồi bấm **Nhập file**.
 
 > Mỗi lần nhập luôn tạo bộ câu hỏi mới. Các bộ bạn đang có không bị thay đổi hay ghi đè, kể cả khi trùng tên. Nhập cùng một file hai lần sẽ tạo ra hai bản.
 

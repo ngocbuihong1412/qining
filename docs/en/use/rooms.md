@@ -2,7 +2,7 @@
 
 ## Open a room
 
-Open a quiz and choose **Open room**. These choices are fixed once the room is open:
+On the **Quizzes** page, choose **Open room** next to a quiz. You can also do this from the quiz editor. These choices are fixed once the room is open:
 
 | Choice | Meaning |
 | --- | --- |
@@ -13,9 +13,13 @@ Open a quiz and choose **Open room**. These choices are fixed once the room is o
 
 ## The participant limit
 
-When the room is full, the next person sees a message that the room is full. The host sees how many people have joined at the top of the screen.
+When the room is full, the next person sees a message that the room is full. The host sees how many people have joined in the lobby, and next to the number of answers during a question.
 
 A person counts from the moment they join, and keeps the place if they lose the connection. Someone who joins again from another device or browser takes another place, so leave a few extra.
+
+## Find your rooms
+
+The **Rooms** page lists all your rooms: waiting, live and ended. Open one there to go back to it.
 
 ## Invite people
 

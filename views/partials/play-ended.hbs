@@ -1,19 +1,15 @@
-<h1 dir="auto">{{room.title}}</h1>
-<p class="big-line">{{t "play.thanks" name=name}}</p>
-{{#if score}}<p class="score"><strong><bdi>{{score.correct}}/{{score.total}}</bdi></strong> {{t "play.score"}}</p>{{/if}}
-{{#if results.length}}
-<h2>{{t "play.results"}}</h2>
+{{> head eyebrow=(t "summary.eyebrow") title=(t "play.end_title") text=room.title focus=true}}
+<p class="sub">{{t "play.thanks" name=name}}</p>
+{{#if score}}<div class="card tint score"><strong><bdi>{{score.correct}} / {{score.total}}</bdi></strong><p>{{t "play.score"}}</p></div>{{/if}}
 {{#each results}}
-<section class="report">
-  <p class="count">{{t "common.question_n" n=(inc @index)}}</p>
-  <h3 dir="auto">{{question.text}}</h3>
-  {{#if mine}}
-    {{#if (eq verdict true)}}<p class="ok">{{t "play.right"}}</p>{{else if (eq verdict false)}}<p class="no">{{t "play.not_right"}}</p>{{/if}}
-    {{#if mine.text}}<div class="sent"><strong>{{t "play.your_answer"}}</strong><p dir="auto">{{mine.text}}</p></div>{{/if}}
+<section class="card outcome">
+  <p>{{#if (eq verdict true)}}<span class="pill good">{{t "common.correct"}}</span>{{else if (eq verdict false)}}<span class="pill bad">{{t "common.wrong"}}</span>{{else if mine}}<span class="pill">{{t "summary.not_graded"}}</span>{{else}}<span class="pill">{{t "common.unanswered"}}</span>{{/if}}</p>
+  <h2 dir="auto">{{question.text}}</h2>
+  {{#if mine}}<p class="hint">{{t "play.yours"}} {{#if mine.text}}<bdi>{{mine.text}}</bdi>{{else}}{{#each view.options}}{{#if mine}}<span class="item"><bdi>{{text}}</bdi></span>{{/if}}{{/each}}{{/if}}</p>{{/if}}
+  {{#if view.hasKey}}<p class="answer-key">{{t "play.key"}} {{#each view.options}}{{#if correct}}<span class="item"><bdi>{{text}}</bdi></span>{{/if}}{{/each}}</p>{{/if}}
+  {{#if view.isOpen}}{{#if view.sample}}<p class="answer-key">{{t "result.sample"}}: <bdi>{{view.sample}}</bdi></p>{{/if}}
   {{else}}
-  <p class="muted">{{t "play.missed"}}</p>
+  <details class="share"><summary>{{t "play.stats"}}</summary>{{> result view}}</details>
   {{/if}}
-  {{> result view}}
 </section>
 {{/each}}
-{{/if}}

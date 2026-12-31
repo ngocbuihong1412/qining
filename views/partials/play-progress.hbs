@@ -1,0 +1,7 @@
+<div class="progress">
+  <div>
+    <p class="overline">{{t "common.question_of" n=(pad number) total=(pad total)}}</p>
+    <span class="pill" data-clock role="timer" hidden></span>
+  </div>
+  <div class="segments" aria-hidden="true">{{#each (segments number total)}}<i{{#if this}} class="done"{{/if}}></i>{{/each}}</div>
+</div>

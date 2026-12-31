@@ -1,10 +1,10 @@
 # Results
 
-Open an ended room from the **Quizzes** page to see its summary.
+Open an ended room from the **Rooms** page to see its summary.
 
 ## What the summary shows
 
-- The number of participants, the questions asked and the correct rate
+- The number of participants, the answers received and the correct rate
 - Correct and wrong answers for each question
 - The list of participants, with a score for each person in identified rooms
 - The options, votes and open answers of each question
@@ -17,7 +17,7 @@ In an identified room, choose a name in the list or the filter to see every answ
 
 ## Download as CSV
 
-**Download results (CSV)** saves a file that opens in Excel. Its column names use your primary language.
+**Export CSV** saves a file that opens in Excel. Its column names use your primary language.
 
 - Identified rooms: one row per person and question
 - Anonymous rooms: one row per option with its votes, and one row per open answer

@@ -1,0 +1,33 @@
+<section class="card question-stage">
+  <div class="question-meta">
+    <p class="overline">{{t "common.question_of" n=(pad number) total=(pad total)}}</p>
+    {{#if closed}}<span class="pill">{{t "host.closed"}}</span>{{/if}}
+    <span class="pill" data-clock role="timer" hidden></span>
+    <span class="pill" data-answered-pill><bdi><span data-answered>{{answered}}</span> / <span data-joined>{{joined}}</span></bdi> {{t "host.answered"}}</span>
+    <span class="pill">{{t "host.online"}} <span data-online>{{online}}</span></span>
+  </div>
+  <h2 class="question" tabindex="-1" dir="auto">{{result.question.text}}</h2>
+  {{#if result.hasKey}}<p class="key ok">{{t "play.key"}} {{#each result.options}}{{#if correct}}<span class="item"><bdi>{{text}}</bdi></span>{{/if}}{{/each}}</p>{{/if}}
+</section>
+<div class="columns">
+  <section class="card">
+    <h2>{{#if closed}}{{t "host.votes_final"}}{{else}}{{t "host.votes_live"}}{{/if}}</h2>
+    {{#if closed}}{{> result result roster=true}}{{else}}<div class="live-result" data-live="{{room.version}}">{{> result result roster=true live=true}}</div>{{/if}}
+  </section>
+  {{#if identified}}
+  <section class="card">
+    <div class="section-head">
+      <h2 id="roster-title">{{t "host.roster"}}</h2>
+      <p class="sub">{{t "host.only"}}</p>
+    </div>
+    <div class="scroll" data-roster="{{room.version}}" role="region" aria-labelledby="roster-title" tabindex="0">{{> roster result}}</div>
+  </section>
+  {{else}}
+  <section class="card">
+    <div class="section-head">
+      <h2>{{t "host.anonymous"}}</h2>
+      <p class="sub">{{t "host.anonymous_text"}}</p>
+    </div>
+  </section>
+  {{/if}}
+</div>
